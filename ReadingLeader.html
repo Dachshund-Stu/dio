@@ -58,7 +58,7 @@
     <main id="main-view" class="hidden flex-1 px-5 space-y-4">
       <!-- TAB 1: HOME & STATS -->
       <section id="tab-home" class="space-y-4">
-        <!-- Pet Persona Summary Card (Click to expand) -->
+        <!-- Pet Persona Summary Card -->
         <div onclick="openPetModal()" class="toss-card p-6 cursor-pointer toss-btn relative overflow-hidden">
           <div class="flex items-center justify-between mb-3">
             <span id="card-code-badge" class="px-2.5 py-1 rounded-full bg-[#E8F3FF] text-[#3182F6] text-xs font-bold">PCFE</span>
@@ -69,9 +69,9 @@
           <div class="mt-4 pt-4 border-t border-[#F2F4F6] space-y-1.5">
             <div class="flex items-center justify-between text-xs">
               <span class="text-[#8B95A1]">이달의 KDC Top 1</span>
-              <span id="card-top-kdc" class="font-bold text-[#3182F6]">800 문학</span>
+              <span id="card-top-kdc" class="font-bold text-[#3182F6]">아직 기록 없음</span>
             </div>
-            <p id="card-best-quote" class="text-xs text-[#4E5968] truncate italic">"한 문장이 하루의 방향을 바꾼다."</p>
+            <p id="card-best-quote" class="text-xs text-[#4E5968] truncate italic">"아직 기록된 문장이 없어요."</p>
           </div>
         </div>
 
@@ -93,7 +93,7 @@
           </div>
           <div id="api-results" class="hidden space-y-2 mb-3 max-h-48 overflow-y-auto"></div>
 
-          <!-- Manual / Auto-filled Book Form -->
+          <!-- Book Form -->
           <div class="grid grid-cols-2 gap-2 text-sm">
             <input id="book-title" placeholder="책 제목" class="col-span-2 bg-[#F2F4F6] rounded-xl px-3.5 py-2.5 outline-none" />
             <input id="book-author" placeholder="저자" class="bg-[#F2F4F6] rounded-xl px-3.5 py-2.5 outline-none" />
@@ -211,8 +211,8 @@
     </nav>
 
     <!-- Full-Body Animated Pet Modal -->
-    <div id="pet-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end justify-center" onclick="closePetModal(event)">
-      <div class="bg-white w-full max-w-md rounded-t-[28px] p-7 text-center animate-slide-up" onclick="event.stopPropagation()">
+    <div id="pet-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end justify-center" onclick="closePetModal(event)">
+      <div class="bg-white w-full max-w-md rounded-t-[28px] p-7 text-center" onclick="event.stopPropagation()">
         <div class="w-10 h-1 bg-[#E5E8EB] rounded-full mx-auto mb-5"></div>
         <span id="modal-code" class="px-3 py-1 rounded-full bg-[#E8F3FF] text-[#3182F6] text-xs font-bold"></span>
         <h3 id="modal-title" class="text-xl font-bold mt-2 mb-1"></h3>
@@ -229,7 +229,10 @@
     const SUPABASE_URL = 'https://orispsmarfnjiuuqivya.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_JcWOeg7MVzchm7Rd2milGA_oB91SUXx';
     const REDIRECT_URL = 'https://dachshund-dh.github.io/dachshund-s-world/ReadingLeader.html';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let sb = null;
+    try {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    } catch (e) { console.error('Supabase init error:', e); }
 
     const KDC_NAMES = {
       '0':'총류','1':'철학','2':'종교','3':'사회과학','4':'자연과학',
@@ -262,17 +265,26 @@
 
     // 3. Init & Auth
     async function init() {
-      const { data: { session } } = await sb.auth.getSession();
-      if (session) {
-        currentUser = session.user;
-        showMain();
-      } else {
+      try {
+        if (sb) {
+          const { data: { session } } = await sb.auth.getSession();
+          if (session) {
+            currentUser = session.user;
+            showMain();
+          } else {
+            document.getElementById('login-view').classList.remove('hidden');
+          }
+        } else {
+          document.getElementById('login-view').classList.remove('hidden');
+        }
+      } catch (e) {
         document.getElementById('login-view').classList.remove('hidden');
       }
       document.getElementById('nl-api-key').value = localStorage.getItem('nl_api_key') || '';
     }
 
     async function loginWithKakao() {
+      if (!sb) return alert('연결 준비 중입니다. 잠시 후 다시 시도해주세요.');
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'kakao',
         options: { redirectTo: REDIRECT_URL }
@@ -281,17 +293,21 @@
     }
 
     async function loginAnonymously() {
-      const { data, error } = await sb.auth.signInAnonymously();
-      if (error) {
+      try {
+        if (sb) {
+          const { data, error } = await sb.auth.signInAnonymously();
+          currentUser = error ? { id: 'local-guest', is_anonymous: true } : data.user;
+        } else {
+          currentUser = { id: 'local-guest', is_anonymous: true };
+        }
+      } catch (e) {
         currentUser = { id: 'local-guest', is_anonymous: true };
-      } else {
-        currentUser = data.user;
       }
       showMain();
     }
 
     async function logout() {
-      await sb.auth.signOut();
+      if (sb) await sb.auth.signOut();
       location.reload();
     }
 
@@ -300,14 +316,14 @@
       document.getElementById('main-view').classList.remove('hidden');
       document.getElementById('bottom-nav').classList.remove('hidden');
       const name = currentUser?.user_metadata?.name || (currentUser?.is_anonymous ? '익명 독서리더' : '독서리더');
-      document.getElementById('auth-badge').innerHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-white text-[#4E5968] shadow-xs">${name}</span>`;
+      document.getElementById('auth-badge').innerHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-white text-[#4E5968] shadow-sm">${name}</span>`;
       loadData();
     }
 
-    // 4. Data Sync (Supabase + Local fallback)
+    // 4. Data Sync
     async function loadData() {
       try {
-        if (currentUser?.id && currentUser.id !== 'local-guest') {
+        if (sb && currentUser?.id && currentUser.id !== 'local-guest') {
           const { data: b } = await sb.from('books').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
           if (b && b.length) { books = b; localStorage.setItem('rl_books', JSON.stringify(books)); }
           const { data: q } = await sb.from('quotes').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
@@ -318,7 +334,7 @@
     }
 
     function handleCoverPhoto(e) {
-      const file = e.target.files;
+      const file = e.target.files && e.target.files;
       if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
@@ -335,7 +351,7 @@
       if (!q) return alert('책 제목이나 ISBN을 입력해주세요.');
       if (!key) return alert('설정 탭에서 국립중앙도서관 인증키를 먼저 저장하거나 아래 칸에 직접 입력해 주세요.');
 
-      const isIsbn = /^[1, 5-12]{10,13}$/.test(q.replace(/-/g, ''));
+      const isIsbn = /^\d{10,13}$/.test(q.replace(/-/g, ''));
       const param = isIsbn ? `isbn=${q.replace(/-/g, '')}` : `title=${encodeURIComponent(q)}`;
       const url = `https://www.nl.go.kr/seoji/SearchApi.do?cert_key=${key}&result_style=json&page_no=1&page_size=10&${param}`;
 
@@ -348,13 +364,13 @@
         const data = await res.json();
         const docs = (data.docs || []).filter(d => {
           const addCode = String(d.EA_ADD_CODE || '');
-          return !addCode.startsWith('5') && !addCode.startsWith('6'); // 학습참고서 제외
+          return !addCode.startsWith('5') && !addCode.startsWith('6');
         });
         if (!docs.length) {
           box.innerHTML = '<p class="text-xs text-[#8B95A1] p-2">검색 결과가 없습니다. 아래에 직접 입력해 주세요.</p>';
           return;
         }
-        box.innerHTML = docs.map((d, i) => `
+        box.innerHTML = docs.map(d => `
           <div onclick='selectBook(${JSON.stringify(d).replace(/'/g, "&apos;")})' class="p-2.5 rounded-xl bg-[#F9FAFB] hover:bg-[#E8F3FF] cursor-pointer text-xs flex justify-between items-center">
             <div><div class="font-bold text-[#191F28]">${d.TITLE}</div><div class="text-[#6B7684]">${d.AUTHOR || '-'} · ${d.PUBLISHER || '-'}</div></div>
             <span class="text-[#3182F6] font-bold">선택</span>
@@ -390,7 +406,7 @@
       books.unshift(newBook);
       localStorage.setItem('rl_books', JSON.stringify(books));
       try {
-        if (currentUser?.id && currentUser.id !== 'local-guest') {
+        if (sb && currentUser?.id && currentUser.id !== 'local-guest') {
           await sb.from('books').insert([newBook]);
         }
       } catch (e) {}
@@ -414,7 +430,7 @@
       quotes.unshift(newQuote);
       localStorage.setItem('rl_quotes', JSON.stringify(quotes));
       try {
-        if (currentUser?.id && currentUser.id !== 'local-guest') {
+        if (sb && currentUser?.id && currentUser.id !== 'local-guest') {
           await sb.from('quotes').insert([newQuote]);
         }
       } catch (e) {}
@@ -470,17 +486,15 @@
       const code = computePersonaCode();
       const p = PERSONAS[code] || PERSONAS.PCFE;
 
-      // Card Front
       document.getElementById('card-code-badge').textContent = code;
       document.getElementById('card-persona-title').textContent = p.title;
       document.getElementById('card-svg-box').innerHTML = buildLowPolySVG(p, false);
-      document.getElementById('card-best-quote').textContent = quotes ? `"${quotes.content}"` : '"아직 기록된 문장이 없어요."';
+      document.getElementById('card-best-quote').textContent = quotes.length ? `"${quotes.content}"` : '"아직 기록된 문장이 없어요."';
 
-      // KDC Stats
       const counts = {};
       books.forEach(b => { counts[b.kdc] = (counts[b.kdc] || 0) + 1; });
-      const topKdc = Object.entries(counts).sort((a,b) => b[5] - a[5]);
-      document.getElementById('card-top-kdc').textContent = topKdc ? `${topKdc}00 ${KDC_NAMES[topKdc]}` : '아직 기록 없음';
+      const topEntry = Object.entries(counts).sort((a, b) => b - a);
+      document.getElementById('card-top-kdc').textContent = topEntry ? `${topEntry}00 ${KDC_NAMES[topEntry]}` : '아직 기록 없음';
 
       const maxVal = Math.max(1, ...Object.values(counts));
       document.getElementById('kdc-chart').innerHTML = Object.entries(KDC_NAMES).map(([k, name]) => {
@@ -496,7 +510,6 @@
           </div>`;
       }).join('');
 
-      // Books List
       document.getElementById('books-list').innerHTML = books.length ? books.map(b => `
         <div class="p-3 rounded-2xl bg-[#F9FAFB] flex justify-between items-center">
           <div>
@@ -506,7 +519,6 @@
           <span class="text-[11px] font-semibold text-[#3182F6] bg-[#E8F3FF] px-2.5 py-1 rounded-full">${b.started_at}</span>
         </div>`).join('') : '<p class="text-xs text-[#8B95A1]">아직 등록한 책이 없습니다.</p>';
 
-      // Quotes & Quadrant
       document.getElementById('quotes-list').innerHTML = quotes.length ? quotes.map(q => `
         <div class="p-3.5 rounded-2xl bg-[#F9FAFB]">
           <p class="text-sm text-[#191F28] mb-1.5">"${q.content}"</p>
@@ -514,14 +526,13 @@
         </div>`).join('') : '<p class="text-xs text-[#8B95A1]">인상 깊은 문장을 기록해 보세요.</p>';
 
       const dot = document.getElementById('quadrant-dot');
-      const x = code[8] === 'E' ? '32px' : '-32px';
-      const y = code[7] === 'S' ? '-32px' : '32px';
+      const x = code === 'E' ? '32px' : '-32px';
+      const y = code === 'S' ? '-32px' : '32px';
       dot.style.transform = `translate(${x}, ${y})`;
       document.getElementById('quadrant-summary').textContent = `현재 성향은 [${p.title}(${code})] 타입입니다. ${p.desc}`;
 
-      // Community Feed (Sample + User's latest)
       const feedItems = [
-        ...(books ? [{ user:'나', book: books.title, quote: quotes?.content || '오늘부터 읽기 시작했어요!', code }] : []),
+        ...(books.length ? [{ user:'나', book: books.title, quote: quotes?.content || '오늘부터 읽기 시작했어요!', code }] : []),
         { user:'책읽는여우', book:'코스모스', quote:'우주는 우리 안에 있다. 우리는 별의 물질로 이루어져 있다.', code:'PWSR' },
         { user:'모닝독서', book:'모순', quote:'인생은 탐구하면서 살아가는 것이 아니라, 살아가면서 탐구하는 것이다.', code:'PCSE' }
       ];

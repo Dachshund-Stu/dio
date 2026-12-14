@@ -9,6 +9,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <style>
+    :root { --base-font-size: 16px; }
+    html { font-size: var(--base-font-size); }
     * { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: #F2F4F6; color: #191F28; }
     .toss-card { background: #FFFFFF; border-radius: 24px; box-shadow: 0 2px 16px rgba(0, 0, 0, 0.04); }
@@ -23,14 +25,19 @@
   </style>
 </head>
 <body class="min-h-screen pb-24">
-  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col">
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative">
     <!-- Header -->
     <header class="sticky top-0 z-30 bg-[#F2F4F6]/90 backdrop-blur-md px-5 pt-5 pb-3 flex items-center justify-between">
       <div>
         <span class="text-xs font-semibold text-[#3182F6] tracking-wide">READING LEADER</span>
         <h1 class="text-xl font-bold text-[#191F28] tracking-tight" id="header-title">내 서재</h1>
       </div>
-      <div id="auth-badge" class="flex items-center gap-2"></div>
+      <div class="flex items-center gap-2">
+        <div id="auth-badge"></div>
+        <button id="menu-btn" onclick="openDrawer()" class="hidden w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-xl font-bold text-[#191F28] toss-btn" aria-label="메뉴 열기">
+          ≡
+        </button>
+      </div>
     </header>
 
     <!-- Login View -->
@@ -39,7 +46,7 @@
         <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#E8F3FF] flex items-center justify-center text-3xl">📚</div>
         <h2 class="text-2xl font-bold text-[#191F28] mb-2">나만의 독서 성향을<br/>만나보세요</h2>
         <p class="text-sm text-[#6B7684] mb-7 leading-relaxed">
-          책 표지 한 장으로 시작하는 독서 기록,<br/>KDC 월간 통계와 16종 반려동물 성향 카드까지.
+          여러 권의 책과 문장, 감상 기록부터<br/>캘린더와 친구 대결, 16종 반려동물 카드까지.
         </p>
         <button onclick="loginWithKakao()" class="toss-btn w-full py-3.5 rounded-2xl bg-[#FEE500] text-[#191919] font-bold text-[15px] mb-3 flex items-center justify-center gap-2">
           <span>💬</span> 카카오로 3초 만에 시작하기
@@ -52,7 +59,7 @@
 
     <!-- Main Content Tabs -->
     <main id="main-view" class="hidden flex-1 px-5 space-y-4">
-      <!-- TAB 1: HOME & STATS -->
+      <!-- TAB 1: HOME (PERSONA + ADD BOOK + MY BOOKSHELF) -->
       <section id="tab-home" class="space-y-4">
         <!-- Pet Persona Summary Card -->
         <div onclick="openPetModal()" class="toss-card p-6 cursor-pointer toss-btn relative overflow-hidden">
@@ -111,6 +118,26 @@
           </button>
         </div>
 
+        <!-- My Bookshelf (읽고 있는 책 / 읽기 완료한 책) -->
+        <div class="toss-card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-[16px]">나의 책장</h3>
+            <span class="text-[11px] text-[#8B95A1]">책을 누르면 문장·사진·감상 추가</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 bg-[#F2F4F6] p-1 rounded-2xl mb-4 text-xs font-bold">
+            <button id="shelf-tab-reading" onclick="switchShelfFilter('reading')" class="py-2 rounded-xl bg-white text-[#191F28] shadow-sm transition-all">
+              📖 읽고 있는 책 (<span id="count-reading">0</span>)
+            </button>
+            <button id="shelf-tab-done" onclick="switchShelfFilter('done')" class="py-2 rounded-xl text-[#6B7684] transition-all">
+              ✅ 읽기 완료한 책 (<span id="count-done">0</span>)
+            </button>
+          </div>
+          <div id="books-list" class="space-y-2.5 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STATS + CALENDAR + FRIEND BATTLE -->
+      <section id="tab-stats" class="hidden space-y-4">
         <!-- Monthly KDC Stats -->
         <div class="toss-card p-5">
           <h3 class="font-bold text-[16px] mb-1">이달의 KDC 분류 통계</h3>
@@ -118,74 +145,147 @@
           <div id="kdc-chart" class="space-y-2.5"></div>
         </div>
 
-        <!-- My Books List -->
+        <!-- Calendar inside Stats Tab -->
         <div class="toss-card p-5">
-          <h3 class="font-bold text-[16px] mb-3">내 책장</h3>
-          <div id="books-list" class="space-y-3 text-sm"></div>
+          <div class="flex items-center justify-between mb-4">
+            <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-[#F2F4F6] flex items-center justify-center font-bold text-[#4E5968]">‹</button>
+            <h3 id="cal-month-title" class="font-bold text-[16px]">2026년 12월</h3>
+            <button onclick="changeMonth(1)" class="w-8 h-8 rounded-full bg-[#F2F4F6] flex items-center justify-center font-bold text-[#4E5968]">›</button>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-[#8B95A1] mb-2">
+            <span class="text-[#F04452]">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="text-[#3182F6]">토</span>
+          </div>
+          <div id="cal-grid" class="grid grid-cols-7 gap-y-1 text-center text-sm"></div>
+          <div class="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-[#F2F4F6] text-[11px] text-[#6B7684]">
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-[#3182F6] inline-block"></i> 시작</span>
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-[#00C471] inline-block"></i> 완결</span>
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-[#8B5CF6] inline-block"></i> 문장</span>
+          </div>
+          <div class="mt-4 pt-3 border-t border-[#F2F4F6]">
+            <h4 id="cal-selected-date-title" class="font-bold text-xs text-[#4E5968] mb-2">날짜를 선택해 보세요</h4>
+            <div id="cal-events-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Friend Record Battle -->
+        <div class="toss-card p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-[16px]">🏆 이달의 친구 기록 대결</h3>
+            <button onclick="switchPage('friends')" class="text-xs font-semibold text-[#3182F6]">친구 관리 ↗</button>
+          </div>
+          <p class="text-xs text-[#8B95A1] mb-4">팔로우 중인 친구들과 이번 달 완독·문장 기록을 겨뤄보세요</p>
+          <div id="battle-list" class="space-y-2.5"></div>
         </div>
       </section>
 
-      <!-- TAB 2: QUOTES & 4-QUADRANT REPORT -->
-      <section id="tab-report" class="hidden space-y-4">
+      <!-- TAB 3: RECORD NOTE (QUOTES) -->
+      <section id="tab-notes" class="hidden space-y-4">
         <div class="toss-card p-5">
-          <h3 class="font-bold text-[16px] mb-3">인상 깊은 문장 기록</h3>
-          <textarea id="quote-text" rows="3" placeholder="마음에 남은 문장을 적거나 책 속 구절을 남겨보세요." class="w-full bg-[#F2F4F6] rounded-xl p-3.5 text-sm outline-none mb-2.5"></textarea>
-          <div class="grid grid-cols-2 gap-2 mb-3 text-xs">
-            <select id="quote-tone" class="bg-[#F2F4F6] rounded-xl px-3 py-2.5 outline-none">
-              <option value="E">🌸 감성적·공감</option>
-              <option value="R">🧠 이성적·통찰</option>
-            </select>
-            <select id="quote-depth" class="bg-[#F2F4F6] rounded-xl px-3 py-2.5 outline-none">
-              <option value="W">🌊 깊이 있는 사색</option>
-              <option value="C">⚡ 가볍고 빠른 흡수</option>
-            </select>
-          </div>
-          <button onclick="saveQuote()" class="toss-btn w-full py-3 rounded-xl bg-[#3182F6] text-white font-bold text-sm">문장 저장하기</button>
-        </div>
-
-        <!-- 4-Quadrant Analysis -->
-        <div class="toss-card p-5">
-          <h3 class="font-bold text-[16px] mb-1">독자 성향 사분면 리포트</h3>
-          <p class="text-xs text-[#8B95A1] mb-4">기록한 책과 문장을 바탕으로 자동 분석됩니다</p>
-          <div class="relative w-full h-52 bg-[#F9FAFB] rounded-2xl border border-[#E5E8EB] flex items-center justify-center">
-            <div class="absolute inset-x-4 top-1/2 h-px bg-[#D1D6DB]"></div>
-            <div class="absolute inset-y-4 left-1/2 w-px bg-[#D1D6DB]"></div>
-            <span class="absolute top-2 text-[11px] font-semibold text-[#6B7684]">깊게 읽는 사색형 (S)</span>
-            <span class="absolute bottom-2 text-[11px] font-semibold text-[#6B7684]">빠르고 넓게 탐색형 (F)</span>
-            <span class="absolute left-2 text-[11px] font-semibold text-[#6B7684]">이성적 (R)</span>
-            <span class="absolute right-2 text-[11px] font-semibold text-[#6B7684]">감성적 (E)</span>
-            <div id="quadrant-dot" class="w-5 h-5 rounded-full bg-[#3182F6] ring-4 ring-[#3182F6]/25 transition-all duration-500"></div>
-          </div>
-          <p id="quadrant-summary" class="mt-3 text-xs text-[#4E5968] leading-relaxed"></p>
+          <h3 class="font-bold text-[16px] mb-3">문장 기록하기</h3>
+          <textarea id="quote-text" rows="3" placeholder="마음에 남은 문장이나 생각을 편하게 적어보세요." class="w-full bg-[#F2F4F6] rounded-xl p-3.5 text-sm outline-none mb-3"></textarea>
+          <button onclick="promptBookForQuote()" class="toss-btn w-full py-3 rounded-xl bg-[#3182F6] text-white font-bold text-sm">저장하기</button>
         </div>
 
         <div class="toss-card p-5">
-          <h3 class="font-bold text-[16px] mb-3">수집한 문장들</h3>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-[16px]">내 기록노트</h3>
+            <span id="quotes-count" class="text-xs font-semibold text-[#3182F6] bg-[#E8F3FF] px-2.5 py-1 rounded-full">0개</span>
+          </div>
+          <input id="quote-search" type="text" oninput="renderQuotes()" placeholder="문장이나 책 제목 검색..." class="w-full bg-[#F2F4F6] rounded-xl px-3.5 py-2 text-xs outline-none mb-3" />
           <div id="quotes-list" class="space-y-3"></div>
         </div>
       </section>
 
-      <!-- TAB 3: COMMUNITY FEED -->
+      <!-- TAB 4: COMMUNITY FEED -->
       <section id="tab-feed" class="hidden space-y-4">
         <div class="toss-card p-5">
-          <h3 class="font-bold text-[16px] mb-1">함께 읽는 독서 피드</h3>
-          <p class="text-xs text-[#8B95A1] mb-4">다른 독자들의 현재 독서 상황과 문장을 구경하세요</p>
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-[16px]">함께 읽는 독서 피드</h3>
+            <button onclick="switchPage('friends')" class="text-xs font-semibold text-[#3182F6] bg-[#E8F3FF] px-3 py-1 rounded-full">+ 친구 추가</button>
+          </div>
+          <p class="text-xs text-[#8B95A1] mb-3">팔로우 중인 친구들의 현재 독서 상황과 문장</p>
+          <div id="my-privacy-banner" class="mb-3 p-3 rounded-2xl bg-[#F9FAFB] text-[11px] text-[#6B7684] flex items-center justify-between">
+            <span id="privacy-summary-text">공개 설정 불러오는 중...</span>
+            <button onclick="switchPage('mypage')" class="text-[#3182F6] font-bold shrink-0 ml-2">변경</button>
+          </div>
           <div id="community-list" class="space-y-3"></div>
         </div>
       </section>
 
-      <!-- TAB 4: SETTINGS -->
-      <section id="tab-settings" class="hidden space-y-4">
+      <!-- SUB-PAGE: MY PAGE (닉네임, 공개범위 설정, API키, 로그아웃, 탈퇴) -->
+      <section id="page-mypage" class="hidden space-y-4">
+        <div class="toss-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-[16px]">마이페이지 · 설정</h3>
+            <button onclick="switchTab('home')" class="text-xs text-[#8B95A1]">← 돌아가기</button>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[#6B7684] block mb-1.5">웹에서 사용할 닉네임</label>
+            <div class="flex gap-2">
+              <input id="mypage-nickname" type="text" placeholder="예: 닥스훈트독서가" class="flex-1 bg-[#F2F4F6] rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+              <button onclick="updateNicknameFromMyPage()" class="toss-btn px-4 py-2.5 rounded-xl bg-[#3182F6] text-white text-sm font-bold">수정</button>
+            </div>
+          </div>
+
+          <!-- Privacy Settings -->
+          <div class="pt-3 border-t border-[#F2F4F6] space-y-3">
+            <h4 class="text-xs font-bold text-[#191F28]">🔒 공개 범위 설정</h4>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[#4E5968]">독서 내역</span>
+              <select id="priv-books" onchange="savePrivacy()" class="bg-[#F2F4F6] rounded-xl px-3 py-2 outline-none font-semibold text-[#191F28]">
+                <option value="private">🔒 나만 보기</option>
+                <option value="followers">👥 팔로워 공개</option>
+                <option value="public">🌍 전체 공개</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[#4E5968]">문장 기록</span>
+              <select id="priv-quotes" onchange="savePrivacy()" class="bg-[#F2F4F6] rounded-xl px-3 py-2 outline-none font-semibold text-[#191F28]">
+                <option value="private">🔒 나만 보기</option>
+                <option value="followers">👥 팔로워 공개</option>
+                <option value="public">🌍 전체 공개</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[#4E5968]">나의 감상</span>
+              <select id="priv-reviews" onchange="savePrivacy()" class="bg-[#F2F4F6] rounded-xl px-3 py-2 outline-none font-semibold text-[#191F28]">
+                <option value="private">🔒 나만 보기</option>
+                <option value="followers">👥 팔로워 공개</option>
+                <option value="public">🌍 전체 공개</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#F2F4F6]">
+            <label class="text-xs font-semibold text-[#6B7684] block mb-1.5">국립중앙도서관 API 인증키</label>
+            <div class="flex gap-2">
+              <input id="nl-api-key" type="text" placeholder="발급받은 인증키 입력" class="flex-1 bg-[#F2F4F6] rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+              <button onclick="saveApiKey()" class="toss-btn px-4 py-2.5 rounded-xl bg-[#191F28] text-white text-sm font-bold">저장</button>
+            </div>
+          </div>
+        </div>
+        <div class="toss-card p-5 space-y-2.5">
+          <button onclick="logout()" class="toss-btn w-full py-3 rounded-xl bg-[#F2F4F6] text-[#4E5968] font-bold text-sm">로그아웃</button>
+          <button onclick="withdrawAccount()" class="toss-btn w-full py-3 rounded-xl bg-[#FFF0F0] text-[#F04452] font-bold text-sm">회원 탈퇴 (기록 초기화)</button>
+        </div>
+      </section>
+
+      <!-- SUB-PAGE: FRIENDS -->
+      <section id="page-friends" class="hidden space-y-4">
         <div class="toss-card p-5 space-y-3">
-          <h3 class="font-bold text-[16px]">국립중앙도서관 API 키 설정</h3>
-          <p class="text-xs text-[#6B7684] leading-relaxed">
-            승인 완료된 <b>ISBN 서지정보 인증키(cert_key)</b>를 입력하면 책 검색 시 제목·저자·출판사·KDC 분류가 자동 입력됩니다. (참고서 자동 제외)
-          </p>
-          <input id="nl-api-key" type="text" placeholder="발급받은 인증키 입력" class="w-full bg-[#F2F4F6] rounded-xl px-3.5 py-2.5 text-sm outline-none" />
-          <button onclick="saveApiKey()" class="toss-btn w-full py-2.5 rounded-xl bg-[#3182F6] text-white font-bold text-sm">키 저장하기</button>
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-[16px]">친구 추가 (팔로우)</h3>
+            <button onclick="switchTab('home')" class="text-xs text-[#8B95A1]">← 돌아가기</button>
+          </div>
+          <p class="text-xs text-[#6B7684]">친구의 닉네임을 입력해 팔로우하면 피드와 기록 대결에 함께 나타납니다.</p>
+          <div class="flex gap-2">
+            <input id="friend-input" type="text" placeholder="친구 닉네임 입력" class="flex-1 bg-[#F2F4F6] rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+            <button onclick="addFriend()" class="toss-btn px-4 py-2.5 rounded-xl bg-[#3182F6] text-white text-sm font-bold">팔로우</button>
+          </div>
         </div>
         <div class="toss-card p-5">
-          <button onclick="logout()" class="toss-btn w-full py-3 rounded-xl bg-[#FFF0F0] text-[#F04452] font-bold text-sm">로그아웃</button>
+          <h4 class="font-bold text-[15px] mb-3">팔로우 중인 친구들</h4>
+          <div id="friends-list" class="space-y-2.5"></div>
         </div>
       </section>
     </main>
@@ -193,22 +293,138 @@
     <!-- Bottom Tab Bar -->
     <nav id="bottom-nav" class="hidden fixed bottom-0 inset-x-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-[#E5E8EB] px-6 py-2.5 flex justify-between items-center z-40">
       <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-0.5 text-[#3182F6]" data-tab="home">
-        <span class="text-xl">🏠</span><span class="text-[11px] font-semibold">서재·통계</span>
+        <span class="text-xl">🏠</span><span class="text-[11px] font-semibold">내 서재</span>
       </button>
-      <button onclick="switchTab('report')" class="nav-btn flex flex-col items-center gap-0.5 text-[#8B95A1]" data-tab="report">
-        <span class="text-xl">✍️</span><span class="text-[11px] font-semibold">문장·성향</span>
+      <button onclick="switchTab('stats')" class="nav-btn flex flex-col items-center gap-0.5 text-[#8B95A1]" data-tab="stats">
+        <span class="text-xl">📊</span><span class="text-[11px] font-semibold">통계</span>
+      </button>
+      <button onclick="switchTab('notes')" class="nav-btn flex flex-col items-center gap-0.5 text-[#8B95A1]" data-tab="notes">
+        <span class="text-xl">📝</span><span class="text-[11px] font-semibold">기록노트</span>
       </button>
       <button onclick="switchTab('feed')" class="nav-btn flex flex-col items-center gap-0.5 text-[#8B95A1]" data-tab="feed">
         <span class="text-xl">💬</span><span class="text-[11px] font-semibold">함께읽기</span>
       </button>
-      <button onclick="switchTab('settings')" class="nav-btn flex flex-col items-center gap-0.5 text-[#8B95A1]" data-tab="settings">
-        <span class="text-xl">⚙️</span><span class="text-[11px] font-semibold">설정</span>
-      </button>
     </nav>
 
-    <!-- Character Detail Modal -->
-    <div id="pet-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end justify-center" onclick="closePetModal(event)">
-      <div class="bg-white w-full max-w-md rounded-t-[28px] p-7 text-center" onclick="event.stopPropagation()">
+    <!-- Slide-Out Menu Drawer (≡) -->
+    <div id="menu-drawer" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex justify-end" onclick="closeDrawer(event)">
+      <div class="bg-white w-72 h-full p-6 flex flex-col justify-between shadow-xl" onclick="event.stopPropagation()">
+        <div>
+          <div class="flex items-center justify-between pb-4 border-b border-[#F2F4F6]">
+            <div>
+              <span class="text-[11px] font-bold text-[#3182F6]">READING LEADER</span>
+              <h3 id="drawer-nickname" class="text-lg font-bold text-[#191F28]">독서리더</h3>
+            </div>
+            <button onclick="document.getElementById('menu-drawer').classList.add('hidden')" class="text-xl text-[#8B95A1]">✕</button>
+          </div>
+
+          <div class="mt-5 space-y-1.5 text-sm font-semibold">
+            <button onclick="switchPage('mypage')" class="w-full text-left px-3.5 py-3 rounded-2xl hover:bg-[#F2F4F6] flex items-center gap-3">
+              <span>👤</span> 마이페이지 · 공개설정
+            </button>
+            <div class="px-3.5 py-3 rounded-2xl bg-[#F9FAFB]">
+              <div class="flex items-center gap-3 mb-2">
+                <span>🔤</span> 글자 크기
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-xs">
+                <button onclick="setFontSize('14px')" class="font-btn py-1.5 rounded-xl bg-white border border-[#E5E8EB]" data-size="14px">작게</button>
+                <button onclick="setFontSize('16px')" class="font-btn py-1.5 rounded-xl bg-[#3182F6] text-white" data-size="16px">보통</button>
+                <button onclick="setFontSize('18px')" class="font-btn py-1.5 rounded-xl bg-white border border-[#E5E8EB]" data-size="18px">크게</button>
+              </div>
+            </div>
+            <button onclick="exportRecords()" class="w-full text-left px-3.5 py-3 rounded-2xl hover:bg-[#F2F4F6] flex items-center gap-3">
+              <span>📤</span> 사색 & 독서기록 내보내기
+            </button>
+            <button onclick="switchPage('friends')" class="w-full text-left px-3.5 py-3 rounded-2xl hover:bg-[#F2F4F6] flex items-center gap-3">
+              <span>🤝</span> 친구 추가
+            </button>
+            <button onclick="copyInviteLink()" class="w-full text-left px-3.5 py-3 rounded-2xl hover:bg-[#F2F4F6] flex items-center gap-3">
+              <span>🔗</span> 친구 초대 링크 복사
+            </button>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-[#8B95A1] text-center">Reading Leader · 나만의 독서 아카이브</p>
+      </div>
+    </div>
+
+    <!-- Modal 1: First-Time Nickname Setup -->
+    <div id="nickname-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center px-5">
+      <div class="bg-white w-full max-w-sm rounded-[28px] p-6 text-center shadow-xl">
+        <div class="text-3xl mb-3">🐾</div>
+        <h3 class="text-lg font-bold text-[#191F28] mb-1">웹에서 사용할 닉네임을 정해주세요</h3>
+        <p class="text-xs text-[#6B7684] mb-4 leading-relaxed">
+          카카오 실명 대신 친구들과 서재에서 사용할<br/>나만의 독서 별명을 입력해 주세요.
+        </p>
+        <input id="setup-nickname-input" type="text" maxlength="15" placeholder="예: 밤샘독서가, 닥스훈트" class="w-full bg-[#F2F4F6] rounded-xl px-4 py-3 text-sm text-center outline-none focus:ring-2 focus:ring-[#3182F6] mb-3" />
+        <button onclick="confirmInitialNickname()" class="toss-btn w-full py-3.5 rounded-2xl bg-[#3182F6] text-white font-bold text-sm">
+          이 닉네임으로 시작하기
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal 2: Select Book When Saving Quote -->
+    <div id="quote-book-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-[28px] p-6 max-h-[75vh] flex flex-col">
+        <div class="w-10 h-1 bg-[#E5E8EB] rounded-full mx-auto mb-4"></div>
+        <h3 class="text-lg font-bold text-[#191F28] mb-1">어느 책에서 읽은 문장인가요?</h3>
+        <p class="text-xs text-[#6B7684] mb-4">현재 읽고 있는 책 목록에서 선택해 주세요.</p>
+        <div id="quote-book-picker-list" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
+        <button onclick="finalizeSaveQuote('')" class="toss-btn w-full mt-3 py-3 rounded-2xl bg-[#F2F4F6] text-[#4E5968] font-semibold text-sm">
+          책 지정 없이 저장하기
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal 3: Book Detail Modal (문장 추가/수정, 사진 추가, 감상 추가/수정) -->
+    <div id="book-detail-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) closeBookDetail()">
+      <div class="bg-white w-full max-w-md rounded-t-[28px] p-6 max-h-[88vh] overflow-y-auto">
+        <div class="w-10 h-1 bg-[#E5E8EB] rounded-full mx-auto mb-4"></div>
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <span id="bd-status-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5"></span>
+            <h3 id="bd-title" class="text-xl font-bold text-[#191F28]"></h3>
+            <p id="bd-meta" class="text-xs text-[#6B7684] mt-0.5"></p>
+          </div>
+          <button onclick="closeBookDetail()" class="text-xl text-[#8B95A1] px-1">✕</button>
+        </div>
+
+        <div id="bd-action-bar" class="mb-4"></div>
+
+        <!-- Book Photos -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-sm font-bold text-[#191F28]">📷 책 사진 기록</h4>
+            <label class="text-xs font-semibold text-[#3182F6] bg-[#E8F3FF] px-3 py-1.5 rounded-full cursor-pointer">
+              + 사진 추가
+              <input type="file" accept="image/*" class="hidden" onchange="addPhotoToBook(event)" />
+            </label>
+          </div>
+          <div id="bd-photos" class="flex gap-2 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Book Review / Thoughts -->
+        <div class="mb-5">
+          <h4 class="text-sm font-bold text-[#191F28] mb-2">💭 나의 감상</h4>
+          <textarea id="bd-review-input" rows="3" placeholder="이 책에 대한 감상이나 생각을 언제든 자유롭게 적어보세요." class="w-full bg-[#F2F4F6] rounded-xl p-3 text-sm outline-none mb-2"></textarea>
+          <button onclick="saveBookReview()" class="toss-btn w-full py-2.5 rounded-xl bg-[#191F28] text-white font-bold text-xs">감상 저장하기</button>
+        </div>
+
+        <!-- Book Quotes (Add & Edit) -->
+        <div>
+          <h4 class="text-sm font-bold text-[#191F28] mb-2">✍️ 이 책의 문장 기록</h4>
+          <div class="flex gap-2 mb-3">
+            <input id="bd-new-quote" type="text" placeholder="기억하고 싶은 문장 추가..." class="flex-1 bg-[#F2F4F6] rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+            <button onclick="addQuoteFromBookDetail()" class="toss-btn px-4 py-2.5 rounded-xl bg-[#3182F6] text-white text-xs font-bold shrink-0">추가</button>
+          </div>
+          <div id="bd-quotes-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 4: Character Detail Modal -->
+    <div id="pet-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this) this.classList.add('hidden')">
+      <div class="bg-white w-full max-w-md rounded-t-[28px] p-7 text-center">
         <div class="w-10 h-1 bg-[#E5E8EB] rounded-full mx-auto mb-5"></div>
         <span id="modal-code" class="px-3 py-1 rounded-full bg-[#E8F3FF] text-[#3182F6] text-xs font-bold"></span>
         <h3 id="modal-title" class="text-xl font-bold mt-2 mb-1"></h3>
@@ -235,6 +451,8 @@
       '5':'기술과학','6':'예술','7':'언어','8':'문학','9':'역사'
     };
 
+    const PRIVACY_LABELS = { private: '나만 보기', followers: '팔로워 공개', public: '전체 공개' };
+
     // 2. 16 Low-Poly Pastel Pet Personas
     const PERSONAS = {
       PCFE: { title:'빠르고 정확한 정보 수집가', breed:'비글', line:'dog', desc:'종이책을 빠르게 넘기며 핵심 감성을 쏙쏙 뽑아냅니다.' },
@@ -258,9 +476,26 @@
     let currentUser = null;
     let books = JSON.parse(localStorage.getItem('rl_books') || '[]');
     let quotes = JSON.parse(localStorage.getItem('rl_quotes') || '[]');
+    let friends = JSON.parse(localStorage.getItem('rl_friends') || '[{"name":"책읽는여우","code":"PWSR","book":"코스모스","quote":"우주는 우리 안에 있다.","monthBooks":3,"monthQuotes":12},{"name":"모닝독서","code":"PCSE","book":"모순","quote":"인생은 살아가면서 탐구하는 것이다.","monthBooks":2,"monthQuotes":8}]');
+    let privacy = JSON.parse(localStorage.getItem('rl_privacy') || '{"books":"followers","quotes":"followers","reviews":"private"}');
+
+    let shelfFilter = 'reading';
+    let activeBookId = null;
+    let pendingQuoteText = '';
+    let pendingCoverPhoto = '';
+    let calDate = new Date();
+    let selectedCalDay = new Date().toISOString().slice(0, 10);
+
+    function esc(str) {
+      return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
 
     // 3. Init & Auth
     async function init() {
+      const savedSize = localStorage.getItem('rl_font_size') || '16px';
+      setFontSize(savedSize, false);
+      loadPrivacyUI();
+
       try {
         if (sb) {
           const { data: { session } } = await sb.auth.getSession();
@@ -307,16 +542,116 @@
       location.reload();
     }
 
+    async function withdrawAccount() {
+      if (!confirm('정말 탈퇴하시겠습니까? 이 기기에 저장된 모든 책과 문장 기록이 초기화됩니다.')) return;
+      localStorage.removeItem('rl_books');
+      localStorage.removeItem('rl_quotes');
+      localStorage.removeItem('rl_nickname');
+      localStorage.removeItem('rl_friends');
+      localStorage.removeItem('rl_privacy');
+      if (sb) await sb.auth.signOut();
+      alert('탈퇴 및 기록 초기화가 완료되었습니다.');
+      location.reload();
+    }
+
+    function getDisplayNickname() {
+      return localStorage.getItem('rl_nickname') || currentUser?.user_metadata?.app_nickname || '';
+    }
+
     function showMain() {
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('main-view').classList.remove('hidden');
       document.getElementById('bottom-nav').classList.remove('hidden');
-      const name = currentUser?.user_metadata?.name || (currentUser?.is_anonymous ? '익명 독서리더' : '독서리더');
-      document.getElementById('auth-badge').innerHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-white text-[#4E5968] shadow-sm">${name}</span>`;
+      document.getElementById('menu-btn').classList.remove('hidden');
+
+      if (!getDisplayNickname()) {
+        document.getElementById('nickname-modal').classList.remove('hidden');
+      }
+      refreshNicknameUI();
       loadData();
     }
 
-    // 4. Data Sync
+    function refreshNicknameUI() {
+      const nick = getDisplayNickname() || '독서리더';
+      document.getElementById('auth-badge').innerHTML = `<span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-white text-[#4E5968] shadow-sm">${esc(nick)}</span>`;
+      document.getElementById('drawer-nickname').textContent = nick;
+      document.getElementById('mypage-nickname').value = getDisplayNickname();
+    }
+
+    async function confirmInitialNickname() {
+      const val = document.getElementById('setup-nickname-input').value.trim();
+      if (!val) return alert('사용할 닉네임을 입력해주세요.');
+      await saveNickname(val);
+      document.getElementById('nickname-modal').classList.add('hidden');
+    }
+
+    async function updateNicknameFromMyPage() {
+      const val = document.getElementById('mypage-nickname').value.trim();
+      if (!val) return alert('닉네임을 입력해주세요.');
+      await saveNickname(val);
+      alert('닉네임이 변경되었습니다!');
+    }
+
+    async function saveNickname(val) {
+      localStorage.setItem('rl_nickname', val);
+      try {
+        if (sb && currentUser?.id && currentUser.id !== 'local-guest') {
+          await sb.auth.updateUser({ data: { app_nickname: val } });
+        }
+      } catch (e) {}
+      refreshNicknameUI();
+      renderCommunity();
+      renderBattle();
+    }
+
+    // Privacy
+    function loadPrivacyUI() {
+      document.getElementById('priv-books').value = privacy.books || 'followers';
+      document.getElementById('priv-quotes').value = privacy.quotes || 'followers';
+      document.getElementById('priv-reviews').value = privacy.reviews || 'private';
+    }
+
+    function savePrivacy() {
+      privacy = {
+        books: document.getElementById('priv-books').value,
+        quotes: document.getElementById('priv-quotes').value,
+        reviews: document.getElementById('priv-reviews').value
+      };
+      localStorage.setItem('rl_privacy', JSON.stringify(privacy));
+      renderCommunity();
+    }
+
+    // 4. Image Compression Helper (localStorage 보호)
+    function compressImage(file, callback) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 600;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleCoverPhoto(e) {
+      const file = e.target.files && e.target.files;
+      if (!file) return;
+      compressImage(file, dataUrl => {
+        pendingCoverPhoto = dataUrl;
+        document.getElementById('cover-preview').src = dataUrl;
+        document.getElementById('cover-preview-wrap').classList.remove('hidden');
+      });
+    }
+
+    // 5. Data Sync & National Library API
     async function loadData() {
       try {
         if (sb && currentUser?.id && currentUser.id !== 'local-guest') {
@@ -329,23 +664,11 @@
       renderAll();
     }
 
-    function handleCoverPhoto(e) {
-      const file = e.target.files && e.target.files;
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        document.getElementById('cover-preview').src = ev.target.result;
-        document.getElementById('cover-preview-wrap').classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    // 5. National Library of Korea ISBN API
     async function searchBookAPI() {
       const q = document.getElementById('search-book-input').value.trim();
       const key = localStorage.getItem('nl_api_key');
       if (!q) return alert('책 제목이나 ISBN을 입력해주세요.');
-      if (!key) return alert('설정 탭에서 국립중앙도서관 인증키를 먼저 저장하거나 아래 칸에 직접 입력해 주세요.');
+      if (!key) return alert('≡ 메뉴 → 마이페이지에서 국립중앙도서관 인증키를 먼저 저장하거나 아래 칸에 직접 입력해 주세요.');
 
       const isIsbn = /^\d{10,13}$/.test(q.replace(/-/g, ''));
       const param = isIsbn ? `isbn=${q.replace(/-/g, '')}` : `title=${encodeURIComponent(q)}`;
@@ -368,7 +691,7 @@
         }
         box.innerHTML = docs.map(d => `
           <div onclick='selectBook(${JSON.stringify(d).replace(/'/g, "&apos;")})' class="p-2.5 rounded-xl bg-[#F9FAFB] hover:bg-[#E8F3FF] cursor-pointer text-xs flex justify-between items-center">
-            <div><div class="font-bold text-[#191F28]">${d.TITLE}</div><div class="text-[#6B7684]">${d.AUTHOR || '-'} · ${d.PUBLISHER || '-'}</div></div>
+            <div><div class="font-bold text-[#191F28]">${esc(d.TITLE)}</div><div class="text-[#6B7684]">${esc(d.AUTHOR || '-')} · ${esc(d.PUBLISHER || '-')}</div></div>
             <span class="text-[#3182F6] font-bold">선택</span>
           </div>
         `).join('');
@@ -386,6 +709,13 @@
       document.getElementById('api-results').classList.add('hidden');
     }
 
+    function persistBooks() {
+      localStorage.setItem('rl_books', JSON.stringify(books));
+    }
+    function persistQuotes() {
+      localStorage.setItem('rl_quotes', JSON.stringify(quotes));
+    }
+
     async function saveBook() {
       const title = document.getElementById('book-title').value.trim();
       if (!title) return alert('책 제목을 입력해주세요.');
@@ -397,10 +727,13 @@
         publisher: document.getElementById('book-publisher').value.trim() || '미상',
         kdc: document.getElementById('book-kdc').value,
         format: document.getElementById('book-format').value,
-        started_at: new Date().toISOString().slice(0, 10)
+        started_at: new Date().toISOString().slice(0, 10),
+        finished_at: null,
+        review: '',
+        photos: pendingCoverPhoto ? [pendingCoverPhoto] : []
       };
       books.unshift(newBook);
-      localStorage.setItem('rl_books', JSON.stringify(books));
+      persistBooks();
       try {
         if (sb && currentUser?.id && currentUser.id !== 'local-guest') {
           await sb.from('books').insert([newBook]);
@@ -409,44 +742,216 @@
       document.getElementById('book-title').value = '';
       document.getElementById('book-author').value = '';
       document.getElementById('book-publisher').value = '';
+      pendingCoverPhoto = '';
+      document.getElementById('cover-preview-wrap').classList.add('hidden');
+      shelfFilter = 'reading';
       renderAll();
     }
 
-    async function saveQuote() {
+    function toggleFinishBook(bookId) {
+      const b = books.find(item => item.id === bookId);
+      if (!b) return;
+      b.finished_at = b.finished_at ? null : new Date().toISOString().slice(0, 10);
+      persistBooks();
+      renderAll();
+      if (activeBookId === bookId) openBookDetail(bookId);
+    }
+
+    // 6. Quote Creation Flow (어느 책에서 읽은 문장인가요? 팝업)
+    function promptBookForQuote() {
       const text = document.getElementById('quote-text').value.trim();
       if (!text) return alert('문장을 입력해주세요.');
+      pendingQuoteText = text;
+
+      const readingBooks = books.filter(b => !b.finished_at);
+      const picker = document.getElementById('quote-book-picker-list');
+      if (readingBooks.length) {
+        picker.innerHTML = readingBooks.map(b => `
+          <button onclick="finalizeSaveQuote(${b.id})" class="w-full text-left p-3.5 rounded-2xl bg-[#F9FAFB] hover:bg-[#E8F3FF] transition-colors flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-[#191F28]">${esc(b.title)}</div>
+              <div class="text-xs text-[#6B7684]">${esc(b.author)}</div>
+            </div>
+            <span class="text-xs font-bold text-[#3182F6]">선택</span>
+          </button>
+        `).join('');
+      } else {
+        picker.innerHTML = '<p class="text-xs text-[#8B95A1] text-center py-4">현재 읽고 있는 책이 없습니다. 아래 버튼을 눌러 저장해 보세요.</p>';
+      }
+      document.getElementById('quote-book-modal').classList.remove('hidden');
+    }
+
+    async function finalizeSaveQuote(bookId) {
+      const book = books.find(b => b.id === bookId);
       const newQuote = {
         id: Date.now(),
         user_id: currentUser?.id || 'local-guest',
-        content: text,
-        tone: document.getElementById('quote-tone').value,
-        depth: document.getElementById('quote-depth').value,
+        book_id: book ? book.id : null,
+        book_title: book ? book.title : '',
+        content: pendingQuoteText,
         created_at: new Date().toISOString().slice(0, 10)
       };
       quotes.unshift(newQuote);
-      localStorage.setItem('rl_quotes', JSON.stringify(quotes));
+      persistQuotes();
       try {
         if (sb && currentUser?.id && currentUser.id !== 'local-guest') {
           await sb.from('quotes').insert([newQuote]);
         }
       } catch (e) {}
+      pendingQuoteText = '';
       document.getElementById('quote-text').value = '';
+      document.getElementById('quote-book-modal').classList.add('hidden');
       renderAll();
     }
 
-    // 6. Persona & Image Renderer
+    // 7. Book Detail Modal (문장 추가/수정, 사진 추가, 감상 추가/수정)
+    function openBookDetail(bookId) {
+      activeBookId = bookId;
+      const b = books.find(item => item.id === bookId);
+      if (!b) return;
+
+      const badge = document.getElementById('bd-status-badge');
+      if (b.finished_at) {
+        badge.textContent = `✅ 완독 (${b.finished_at})`;
+        badge.className = 'inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5 bg-[#E6F9F0] text-[#00C471]';
+      } else {
+        badge.textContent = `📖 읽는 중 (시작 ${b.started_at})`;
+        badge.className = 'inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5 bg-[#E8F3FF] text-[#3182F6]';
+      }
+
+      document.getElementById('bd-title').textContent = b.title;
+      document.getElementById('bd-meta').textContent = `${b.author} · ${b.publisher} · ${b.kdc}00 ${KDC_NAMES[b.kdc]}`;
+      document.getElementById('bd-action-bar').innerHTML = b.finished_at
+        ? `<button onclick="toggleFinishBook(${b.id})" class="toss-btn w-full py-2.5 rounded-xl bg-[#F2F4F6] text-[#4E5968] text-xs font-bold">다시 '읽고 있는 책'으로 옮기기</button>`
+        : `<button onclick="toggleFinishBook(${b.id})" class="toss-btn w-full py-2.5 rounded-xl bg-[#00C471] text-white text-xs font-bold">🎉 읽기 완료! 완독 처리하기</button>`;
+
+      // Photos
+      const photos = b.photos || [];
+      document.getElementById('bd-photos').innerHTML = photos.length
+        ? photos.map((src, idx) => `
+            <div class="relative shrink-0">
+              <img src="${src}" class="w-20 h-24 object-cover rounded-xl border border-[#E5E8EB]" />
+              <button onclick="removeBookPhoto(${idx})" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#191F28] text-white text-[10px] flex items-center justify-center">✕</button>
+            </div>`).join('')
+        : '<p class="text-xs text-[#8B95A1]">아직 첨부된 사진이 없습니다.</p>';
+
+      // Review
+      document.getElementById('bd-review-input').value = b.review || '';
+
+      // Book's Quotes
+      const bookQuotes = quotes.filter(q => q.book_id === b.id || (!q.book_id && q.book_title === b.title));
+      document.getElementById('bd-quotes-list').innerHTML = bookQuotes.length
+        ? bookQuotes.map(q => `
+            <div class="p-3 rounded-xl bg-[#F9FAFB] space-y-1.5">
+              <p class="text-xs text-[#191F28] leading-relaxed">"${esc(q.content)}"</p>
+              <div class="flex items-center justify-between text-[11px] text-[#8B95A1]">
+                <span>${q.created_at}</span>
+                <div class="flex gap-2">
+                  <button onclick="editQuote(${q.id})" class="text-[#3182F6] font-semibold">수정</button>
+                  <button onclick="deleteQuote(${q.id})" class="text-[#F04452] font-semibold">삭제</button>
+                </div>
+              </div>
+            </div>`).join('')
+        : '<p class="text-xs text-[#8B95A1]">이 책에 남긴 문장이 아직 없습니다.</p>';
+
+      document.getElementById('book-detail-modal').classList.remove('hidden');
+    }
+
+    function closeBookDetail() {
+      activeBookId = null;
+      document.getElementById('book-detail-modal').classList.add('hidden');
+    }
+
+    function addPhotoToBook(e) {
+      const file = e.target.files && e.target.files;
+      if (!file || !activeBookId) return;
+      const b = books.find(item => item.id === activeBookId);
+      if (!b) return;
+      compressImage(file, dataUrl => {
+        b.photos = b.photos || [];
+        b.photos.push(dataUrl);
+        persistBooks();
+        openBookDetail(activeBookId);
+        renderBookshelf();
+      });
+    }
+
+    function removeBookPhoto(idx) {
+      const b = books.find(item => item.id === activeBookId);
+      if (!b || !b.photos) return;
+      b.photos.splice(idx, 1);
+      persistBooks();
+      openBookDetail(activeBookId);
+      renderBookshelf();
+    }
+
+    function saveBookReview() {
+      const b = books.find(item => item.id === activeBookId);
+      if (!b) return;
+      b.review = document.getElementById('bd-review-input').value.trim();
+      persistBooks();
+      renderAll();
+      alert('나의 감상이 저장되었습니다!');
+    }
+
+    function addQuoteFromBookDetail() {
+      const input = document.getElementById('bd-new-quote');
+      const text = input.value.trim();
+      if (!text || !activeBookId) return;
+      const b = books.find(item => item.id === activeBookId);
+      if (!b) return;
+      quotes.unshift({
+        id: Date.now(),
+        user_id: currentUser?.id || 'local-guest',
+        book_id: b.id,
+        book_title: b.title,
+        content: text,
+        created_at: new Date().toISOString().slice(0, 10)
+      });
+      persistQuotes();
+      input.value = '';
+      renderAll();
+      openBookDetail(activeBookId);
+    }
+
+    function editQuote(quoteId) {
+      const q = quotes.find(item => item.id === quoteId);
+      if (!q) return;
+      const updated = prompt('문장을 수정해 주세요:', q.content);
+      if (updated === null) return;
+      const trimmed = updated.trim();
+      if (!trimmed) return;
+      q.content = trimmed;
+      persistQuotes();
+      renderAll();
+      if (activeBookId) openBookDetail(activeBookId);
+    }
+
+    function deleteQuote(quoteId) {
+      if (!confirm('이 문장을 삭제할까요?')) return;
+      quotes = quotes.filter(item => item.id !== quoteId);
+      persistQuotes();
+      renderAll();
+      if (activeBookId) openBookDetail(activeBookId);
+    }
+
+    // 8. Persona & Image Renderer
     function computePersonaCode() {
       const pCount = books.filter(b => b.format === 'P').length;
       const dCount = books.filter(b => b.format === 'D').length;
       const line = dCount > pCount ? 'D' : 'P';
+
       const kdcSet = new Set(books.map(b => b.kdc));
       const breadth = kdcSet.size >= 3 ? 'W' : 'C';
-      const wQuotes = quotes.filter(q => q.depth === 'W').length;
-      const cQuotes = quotes.filter(q => q.depth === 'C').length;
-      const speed = wQuotes >= cQuotes ? 'S' : 'F';
-      const eQuotes = quotes.filter(q => q.tone === 'E').length;
-      const rQuotes = quotes.filter(q => q.tone === 'R').length;
-      const tone = eQuotes >= rQuotes ? 'E' : 'R';
+
+      const finishedCount = books.filter(b => b.finished_at).length;
+      const speed = quotes.length >= books.length || finishedCount === 0 ? 'S' : 'F';
+
+      const emotionalKdcs = new Set(['2', '6', '7', '8', '9']);
+      let eCount = 0, rCount = 0;
+      books.forEach(b => emotionalKdcs.has(b.kdc) ? eCount++ : rCount++);
+      const tone = eCount >= rCount ? 'E' : 'R';
+
       return `${line}${breadth}${speed}${tone}`;
     }
 
@@ -462,6 +967,7 @@
         />`;
     }
 
+    // 9. Renderers
     function renderAll() {
       const code = computePersonaCode();
       const p = PERSONAS[code] || PERSONAS.PCFE;
@@ -490,43 +996,283 @@
           </div>`;
       }).join('');
 
-      document.getElementById('books-list').innerHTML = books.length ? books.map(b => `
-        <div class="p-3 rounded-2xl bg-[#F9FAFB] flex justify-between items-center">
-          <div>
-            <div class="font-bold text-[#191F28]">${b.title}</div>
-            <div class="text-xs text-[#6B7684]">${b.author} · ${b.publisher} · ${b.kdc}00 ${KDC_NAMES[b.kdc]}</div>
+      renderBookshelf();
+      renderQuotes();
+      renderCalendar();
+      renderBattle();
+      renderCommunity();
+      renderFriends();
+    }
+
+    function switchShelfFilter(mode) {
+      shelfFilter = mode;
+      const readingBtn = document.getElementById('shelf-tab-reading');
+      const doneBtn = document.getElementById('shelf-tab-done');
+      const isR = mode === 'reading';
+      readingBtn.className = isR ? 'py-2 rounded-xl bg-white text-[#191F28] shadow-sm transition-all' : 'py-2 rounded-xl text-[#6B7684] transition-all';
+      doneBtn.className = !isR ? 'py-2 rounded-xl bg-white text-[#191F28] shadow-sm transition-all' : 'py-2 rounded-xl text-[#6B7684] transition-all';
+      renderBookshelf();
+    }
+
+    function renderBookshelf() {
+      const reading = books.filter(b => !b.finished_at);
+      const done = books.filter(b => b.finished_at);
+      document.getElementById('count-reading').textContent = reading.length;
+      document.getElementById('count-done').textContent = done.length;
+
+      const list = shelfFilter === 'reading' ? reading : done;
+      document.getElementById('books-list').innerHTML = list.length ? list.map(b => {
+        const qCount = quotes.filter(q => q.book_id === b.id || (!q.book_id && q.book_title === b.title)).length;
+        const hasPhoto = b.photos && b.photos.length > 0;
+        return `
+          <div onclick="openBookDetail(${b.id})" class="p-3.5 rounded-2xl bg-[#F9FAFB] hover:bg-[#F2F4F6] cursor-pointer flex items-center gap-3 transition-colors">
+            ${hasPhoto
+              ? `<img src="${b.photos}" class="w-11 h-14 object-cover rounded-xl shrink-0 border border-[#E5E8EB]" />`
+              : `<div class="w-11 h-14 rounded-xl bg-[#E8F3FF] text-[#3182F6] flex items-center justify-center text-lg shrink-0">${b.format === 'D' ? '📱' : '📖'}</div>`
+            }
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-[#191F28] truncate">${esc(b.title)}</div>
+              <div class="text-xs text-[#6B7684] truncate">${esc(b.author)} · ${b.kdc}00 ${KDC_NAMES[b.kdc]}</div>
+              <div class="text-[11px] text-[#8B95A1] mt-0.5 flex items-center gap-2">
+                <span>문장 ${qCount}</span>
+                ${b.review ? '<span>· 감상 있음</span>' : ''}
+                <span>· ${b.finished_at ? `완독 ${b.finished_at}` : `시작 ${b.started_at}`}</span>
+              </div>
+            </div>
+            <span class="text-xs text-[#8B95A1]">›</span>
+          </div>`;
+      }).join('') : `<p class="text-xs text-[#8B95A1] py-4 text-center">${shelfFilter === 'reading' ? '읽고 있는 책이 없습니다. 위에서 새 책을 추가해 보세요!' : '아직 읽기 완료한 책이 없습니다.'}</p>`;
+    }
+
+    function renderQuotes() {
+      const keyword = (document.getElementById('quote-search')?.value || '').trim().toLowerCase();
+      const filtered = quotes.filter(q =>
+        q.content.toLowerCase().includes(keyword) || (q.book_title || '').toLowerCase().includes(keyword)
+      );
+      document.getElementById('quotes-count').textContent = `${filtered.length}개`;
+      document.getElementById('quotes-list').innerHTML = filtered.length ? filtered.map(q => `
+        <div class="p-4 rounded-2xl bg-[#F9FAFB] space-y-1.5">
+          ${q.book_title ? `<div class="text-xs font-bold text-[#3182F6]">📖 ${esc(q.book_title)}</div>` : ''}
+          <p class="text-sm text-[#191F28] leading-relaxed">"${esc(q.content)}"</p>
+          <div class="flex items-center justify-between text-[11px] text-[#8B95A1]">
+            <span>${q.created_at}</span>
+            <div class="flex gap-2.5">
+              <button onclick="editQuote(${q.id})" class="text-[#3182F6] font-semibold">수정</button>
+              <button onclick="deleteQuote(${q.id})" class="text-[#F04452] font-semibold">삭제</button>
+            </div>
           </div>
-          <span class="text-[11px] font-semibold text-[#3182F6] bg-[#E8F3FF] px-2.5 py-1 rounded-full">${b.started_at}</span>
-        </div>`).join('') : '<p class="text-xs text-[#8B95A1]">아직 등록한 책이 없습니다.</p>';
+        </div>`).join('') : '<p class="text-xs text-[#8B95A1]">기록된 문장이 없습니다.</p>';
+    }
 
-      document.getElementById('quotes-list').innerHTML = quotes.length ? quotes.map(q => `
-        <div class="p-3.5 rounded-2xl bg-[#F9FAFB]">
-          <p class="text-sm text-[#191F28] mb-1.5">"${q.content}"</p>
-          <span class="text-[11px] text-[#8B95A1]">${q.tone === 'E' ? '감성적' : '이성적'} · ${q.depth === 'W' ? '깊은 사색' : '빠른 흡수'} · ${q.created_at}</span>
-        </div>`).join('') : '<p class="text-xs text-[#8B95A1]">인상 깊은 문장을 기록해 보세요.</p>';
+    function renderCalendar() {
+      const year = calDate.getFullYear();
+      const month = calDate.getMonth();
+      document.getElementById('cal-month-title').textContent = `${year}년 ${month + 1}월`;
 
-      const dot = document.getElementById('quadrant-dot');
-      const x = code === 'E' ? '36px' : '-36px';
-      const y = code === 'S' ? '-36px' : '36px';
-      dot.style.transform = `translate(${x}, ${y})`;
-      document.getElementById('quadrant-summary').textContent = `현재 성향은 [${p.title}(${code})] 타입입니다. ${p.desc}`;
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+
+      const eventMap = {};
+      const addEvt = (dateStr, type) => {
+        if (!dateStr) return;
+        eventMap[dateStr] = eventMap[dateStr] || { start: false, finish: false, quote: false };
+        eventMap[dateStr][type] = true;
+      };
+      books.forEach(b => { addEvt(b.started_at, 'start'); addEvt(b.finished_at, 'finish'); });
+      quotes.forEach(q => addEvt(q.created_at, 'quote'));
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += '<div></div>';
+      for (let d = 1; d <= lastDate; d++) {
+        const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const ev = eventMap[ds];
+        const isSelected = ds === selectedCalDay;
+        html += `
+          <button onclick="selectCalDate('${ds}')" class="py-1.5 rounded-xl flex flex-col items-center ${isSelected ? 'bg-[#3182F6] text-white font-bold' : 'hover:bg-[#F2F4F6] text-[#191F28]'}">
+            <span class="text-xs">${d}</span>
+            <span class="flex gap-0.5 mt-1 h-1.5">
+              ${ev?.start ? `<i class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-[#3182F6]'}"></i>` : ''}
+              ${ev?.finish ? `<i class="w-1.5 h-1.5 rounded-full bg-[#00C471]"></i>` : ''}
+              ${ev?.quote ? `<i class="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]"></i>` : ''}
+            </span>
+          </button>`;
+      }
+      document.getElementById('cal-grid').innerHTML = html;
+      selectCalDate(selectedCalDay);
+    }
+
+    function changeMonth(delta) {
+      calDate.setMonth(calDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function selectCalDate(ds) {
+      selectedCalDay = ds;
+      document.getElementById('cal-selected-date-title').textContent = `${ds} 독서 기록`;
+      const starts = books.filter(b => b.started_at === ds);
+      const finishes = books.filter(b => b.finished_at === ds);
+      const dayQuotes = quotes.filter(q => q.created_at === ds);
+
+      const items = [
+        ...starts.map(b => `<div class="p-3 rounded-xl bg-[#E8F3FF] text-[#191F28]">📘 <b>독서 시작:</b> ${esc(b.title)}</div>`),
+        ...finishes.map(b => `<div class="p-3 rounded-xl bg-[#E6F9F0] text-[#191F28]">🎉 <b>완독 완료:</b> ${esc(b.title)}</div>`),
+        ...dayQuotes.map(q => `<div class="p-3 rounded-xl bg-[#F3EEFF] text-[#191F28]">✍️ <b>문장 기록:</b> "${esc(q.content)}"</div>`)
+      ];
+      document.getElementById('cal-events-list').innerHTML = items.length ? items.join('') : '<p class="text-[#8B95A1]">이 날은 기록된 독서 이벤트가 없어요.</p>';
+
+      document.querySelectorAll('#cal-grid button').forEach(btn => {
+        const match = btn.getAttribute('onclick')?.includes(`'${ds}'`);
+        btn.classList.toggle('bg-[#3182F6]', match);
+        btn.classList.toggle('text-white', match);
+        btn.classList.toggle('font-bold', match);
+      });
+    }
+
+    function renderBattle() {
+      const ym = new Date().toISOString().slice(0, 7);
+      const myBooks = books.filter(b => (b.finished_at || b.started_at || '').startsWith(ym)).length;
+      const myQuotes = quotes.filter(q => (q.created_at || '').startsWith(ym)).length;
+      const nick = getDisplayNickname() || '나';
+
+      const players = [
+        { name: `${nick} (나)`, isMe: true, books: myBooks, quotes: myQuotes, score: myBooks * 10 + myQuotes * 2 },
+        ...friends.map(f => ({
+          name: f.name,
+          isMe: false,
+          books: f.monthBooks ?? 1,
+          quotes: f.monthQuotes ?? 3,
+          score: (f.monthBooks ?? 1) * 10 + (f.monthQuotes ?? 3) * 2
+        }))
+      ].sort((a, b) => b.score - a.score);
+
+      document.getElementById('battle-list').innerHTML = players.map((p, idx) => `
+        <div class="p-3.5 rounded-2xl ${p.isMe ? 'bg-[#E8F3FF] border border-[#3182F6]/30' : 'bg-[#F9FAFB]'} flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full ${idx === 0 ? 'bg-[#FEE500] text-[#191919]' : 'bg-white text-[#4E5968]'} font-bold flex items-center justify-center">${idx + 1}</span>
+            <div>
+              <div class="font-bold text-[#191F28]">${esc(p.name)}</div>
+              <div class="text-[#6B7684] text-[11px]">책 ${p.books}권 · 문장 ${p.quotes}개</div>
+            </div>
+          </div>
+          <span class="font-bold text-[#3182F6]">${p.score}점</span>
+        </div>`).join('');
+    }
+
+    function renderCommunity() {
+      const code = computePersonaCode();
+      const nick = getDisplayNickname() || '나';
+      document.getElementById('privacy-summary-text').textContent =
+        `내 공개: 독서(${PRIVACY_LABELS[privacy.books]}) · 문장(${PRIVACY_LABELS[privacy.quotes]}) · 감상(${PRIVACY_LABELS[privacy.reviews]})`;
+
+      const myFeed = [];
+      if (books.length && privacy.books !== 'private') {
+        const b = books;
+        const qText = privacy.quotes !== 'private' && quotes.length ? quotes.content : null;
+        const revText = privacy.reviews !== 'private' && b.review ? b.review : null;
+        myFeed.push({
+          user: `${nick} (내 공개 피드)`,
+          book: b.title,
+          quote: qText || '독서 내역만 공개 중입니다.',
+          review: revText,
+          code
+        });
+      }
 
       const feedItems = [
-        ...(books.length ? [{ user:'나', book: books.title, quote: quotes?.content || '오늘부터 읽기 시작했어요!', code }] : []),
-        { user:'책읽는여우', book:'코스모스', quote:'우주는 우리 안에 있다. 우리는 별의 물질로 이루어져 있다.', code:'PWSR' },
-        { user:'모닝독서', book:'모순', quote:'인생은 탐구하면서 살아가는 것이 아니라, 살아가면서 탐구하는 것이다.', code:'PCSE' }
+        ...myFeed,
+        ...friends.map(f => ({ user: f.name, book: f.book || '독서 중', quote: f.quote || '좋은 문장을 찾는 중이에요.', code: f.code || 'PCFE' }))
       ];
       document.getElementById('community-list').innerHTML = feedItems.map(item => `
         <div class="p-4 rounded-2xl bg-[#F9FAFB] space-y-1.5">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-[#191F28]">${item.user}</span>
+            <span class="font-bold text-[#191F28]">${esc(item.user)}</span>
             <span class="px-2 py-0.5 rounded-full bg-[#E8F3FF] text-[#3182F6] font-bold">${item.code}</span>
           </div>
-          <div class="text-xs font-semibold text-[#4E5968]">📖 ${item.book}</div>
-          <p class="text-xs text-[#6B7684] italic">"${item.quote}"</p>
+          <div class="text-xs font-semibold text-[#4E5968]">📖 ${esc(item.book)}</div>
+          <p class="text-xs text-[#6B7684] italic">"${esc(item.quote)}"</p>
+          ${item.review ? `<p class="text-xs text-[#4E5968] bg-white p-2.5 rounded-xl mt-1">💭 ${esc(item.review)}</p>` : ''}
         </div>`).join('');
     }
 
+    function renderFriends() {
+      document.getElementById('friends-list').innerHTML = friends.length ? friends.map((f, idx) => `
+        <div class="p-3.5 rounded-2xl bg-[#F9FAFB] flex items-center justify-between text-xs">
+          <div>
+            <div class="font-bold text-[#191F28]">${esc(f.name)} <span class="text-[#3182F6]">(${f.code})</span></div>
+            <div class="text-[#6B7684] mt-0.5">📖 ${esc(f.book)} · 이번 달 책 ${f.monthBooks ?? 1}권</div>
+          </div>
+          <button onclick="removeFriend(${idx})" class="text-[#8B95A1] hover:text-[#F04452] px-2 py-1">언팔로우</button>
+        </div>`).join('') : '<p class="text-xs text-[#8B95A1]">아직 팔로우한 친구가 없습니다.</p>';
+    }
+
+    function addFriend() {
+      const name = document.getElementById('friend-input').value.trim();
+      if (!name) return alert('친구 닉네임을 입력해주세요.');
+      friends.unshift({ name, code: 'PCSE', book: '함께 읽는 중', quote: '서재를 구경해 보세요!', monthBooks: 1, monthQuotes: 4 });
+      localStorage.setItem('rl_friends', JSON.stringify(friends));
+      document.getElementById('friend-input').value = '';
+      renderFriends();
+      renderCommunity();
+      renderBattle();
+    }
+
+    function removeFriend(idx) {
+      friends.splice(idx, 1);
+      localStorage.setItem('rl_friends', JSON.stringify(friends));
+      renderFriends();
+      renderCommunity();
+      renderBattle();
+    }
+
+    // 10. Drawer Menu Utilities
+    function openDrawer() { document.getElementById('menu-drawer').classList.remove('hidden'); }
+    function closeDrawer(e) { if (e.target.id === 'menu-drawer') document.getElementById('menu-drawer').classList.add('hidden'); }
+
+    function setFontSize(size, save = true) {
+      document.documentElement.style.setProperty('--base-font-size', size);
+      if (save) localStorage.setItem('rl_font_size', size);
+      document.querySelectorAll('.font-btn').forEach(btn => {
+        const active = btn.dataset.size === size;
+        btn.classList.toggle('bg-[#3182F6]', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-white', !active);
+      });
+    }
+
+    function exportRecords() {
+      const nick = getDisplayNickname() || '독서리더';
+      let md = `# 📚 ${nick}의 Reading Leader 독서 기록\n\n## 내 책장 (${books.length}권)\n`;
+      books.forEach(b => {
+        md += `- **${b.title}** (${b.author} / ${b.kdc}00 ${KDC_NAMES[b.kdc]}) — 시작: ${b.started_at}${b.finished_at ? `, 완독: ${b.finished_at}` : ' (읽는 중)'}\n`;
+        if (b.review) md += `  - 💭 감상: ${b.review}\n`;
+      });
+      md += `\n## 기록한 문장들 (${quotes.length}개)\n`;
+      quotes.forEach(q => {
+        md += `- "${q.content}" ${q.book_title ? `— *${q.book_title}*` : ''} (${q.created_at})\n`;
+      });
+
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `reading_leader_${new Date().toISOString().slice(0, 10)}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      document.getElementById('menu-drawer').classList.add('hidden');
+    }
+
+    function copyInviteLink() {
+      const nick = encodeURIComponent(getDisplayNickname() || '독서리더');
+      const link = `${REDIRECT_URL}?invite=${nick}`;
+      navigator.clipboard.writeText(link).then(() => {
+        alert(`친구 초대 링크가 복사되었습니다!\n${link}`);
+      }).catch(() => {
+        prompt('아래 초대 링크를 복사해 주세요:', link);
+      });
+      document.getElementById('menu-drawer').classList.add('hidden');
+    }
+
+    // 11. Navigation & Modals
     function openPetModal() {
       const code = computePersonaCode();
       const p = PERSONAS[code] || PERSONAS.PCFE;
@@ -538,21 +1284,31 @@
       document.getElementById('pet-modal').classList.remove('hidden');
     }
 
-    function closePetModal(e) {
-      if (e.target.id === 'pet-modal') document.getElementById('pet-modal').classList.add('hidden');
+    function hideAllSections() {
+      ['tab-home', 'tab-stats', 'tab-notes', 'tab-feed', 'page-mypage', 'page-friends'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
     }
 
     function switchTab(tab) {
-      ['home', 'report', 'feed', 'settings'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-      });
+      hideAllSections();
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.classList.toggle('text-[#3182F6]', active);
         btn.classList.toggle('text-[#8B95A1]', !active);
       });
-      const titles = { home:'내 서재', report:'문장 · 성향 리포트', feed:'함께 읽기', settings:'설정' };
+      const titles = { home:'내 서재', stats:'통계 · 캘린더', notes:'기록노트', feed:'함께 읽기' };
       document.getElementById('header-title').textContent = titles[tab];
+      if (tab === 'stats') { renderCalendar(); renderBattle(); }
+    }
+
+    function switchPage(page) {
+      hideAllSections();
+      document.getElementById(`page-${page}`).classList.remove('hidden');
+      document.getElementById('menu-drawer').classList.add('hidden');
+      const titles = { mypage:'마이페이지 · 설정', friends:'친구 관리' };
+      document.getElementById('header-title').textContent = titles[page];
     }
 
     function saveApiKey() {

@@ -1,0 +1,1458 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>나만의 토익 영단어장</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      background-color: #F2F4F7;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex justify-center min-h-screen text-gray-900">
+  <div id="app" class="w-full max-w-[420px] min-h-screen bg-[#F5F6F8] flex flex-col relative shadow-sm"></div>
+
+  <script>
+    const TODAY = new Date().toISOString().slice(0, 10);
+
+    const INITIAL_FOLDERS = [
+      { id: "f_600_750", name: "토익 600-750" },
+      { id: "f_750_850", name: "토익 750-850" },
+      { id: "f_850_990", name: "토익 850-990" }
+    ];
+
+    const INITIAL_WORDS = [
+      // 600-750
+      { id: "seed_1", word: "schedule", meaning: "일정, 예정표", example: "Please check the updated conference schedule.", exampleMeaning: "수정된 회의 일정표를 확인해 주세요.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_600_750"], isCustom: false },
+      { id: "seed_2", word: "available", meaning: "이용 가능한, 시간이 있는", example: "The manager is not available for a call right now.", exampleMeaning: "매니저는 지금 통화할 시간이 없습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_600_750"], isCustom: false },
+      { id: "seed_3", word: "confirm", meaning: "확인하다, 확정하다", example: "Please confirm your attendance by Friday afternoon.", exampleMeaning: "금요일 오후까지 참석 여부를 확정해 주세요.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_600_750"], isCustom: false },
+      { id: "seed_4", word: "submit", meaning: "제출하다", example: "Applicants must submit their resumes online.", exampleMeaning: "지원자들은 이력서를 온라인으로 제출해야 합니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_600_750"], isCustom: false },
+      { id: "seed_5", word: "notify", meaning: "알리다, 통지하다", example: "We will notify you once your order has shipped.", exampleMeaning: "주문하신 상품이 발송되면 알려드리겠습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_600_750"], isCustom: false },
+      { id: "seed_6", word: "accommodate", meaning: "수용하다, 편의를 도모하다", example: "The banquet hall accommodates up to three hundred guests.", exampleMeaning: "그 연회장은 최대 300명의 손님을 수용합니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_600_750"], isCustom: false },
+      { id: "seed_7", word: "compensate", meaning: "보상하다, 배상하다", example: "The airline compensated passengers for the overnight delay.", exampleMeaning: "항공사는 하룻밤 지연에 대해 승객들에게 보상했습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_600_750"], isCustom: false },
+      { id: "seed_8", word: "invoice", meaning: "송장, 청구서", example: "Please pay the attached invoice within thirty days.", exampleMeaning: "첨부된 청구서를 30일 이내에 결제해 주세요.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_600_750"], isCustom: false },
+
+      // 750-850
+      { id: "seed_9", word: "allocate", meaning: "할당하다, 배분하다", example: "More funds will be allocated to product development.", exampleMeaning: "더 많은 자금이 제품 개발에 할당될 것입니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_750_850"], isCustom: false },
+      { id: "seed_10", word: "comply", meaning: "(규정·법규를) 준수하다", example: "All contractors must comply with safety regulations.", exampleMeaning: "모든 계약업체는 안전 규정을 준수해야 합니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_750_850"], isCustom: false },
+      { id: "seed_11", word: "implement", meaning: "시행하다, 이행하다", example: "The firm will implement a new billing system next month.", exampleMeaning: "그 회사는 다음 달 새로운 청구 시스템을 시행할 것입니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_750_850"], isCustom: false },
+      { id: "seed_12", word: "tentative", meaning: "잠정적인, 임시의", example: "We agreed on a tentative date for the product launch.", exampleMeaning: "우리는 제품 출시를 위한 잠정적인 날짜에 합의했습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_750_850"], isCustom: false },
+      { id: "seed_13", word: "reimburse", meaning: "환급하다, 변제하다", example: "Travel expenses will be reimbursed within ten business days.", exampleMeaning: "출장 경비는 영업일 기준 10일 이내에 환급될 것입니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_750_850"], isCustom: false },
+      { id: "seed_14", word: "discrepancy", meaning: "차이, 불일치", example: "The auditor noticed a discrepancy in the expense report.", exampleMeaning: "감사관은 경비 보고서에서 불일치를 발견했습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_750_850"], isCustom: false },
+      { id: "seed_15", word: "expedite", meaning: "신속히 처리하다, 앞당기다", example: "We paid extra to expedite the international delivery.", exampleMeaning: "우리는 해외 배송을 앞당기기 위해 추가 비용을 지불했습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_750_850"], isCustom: false },
+      { id: "seed_16", word: "streamline", meaning: "능률화하다, 간소화하다", example: "Digital forms helped streamline the onboarding process.", exampleMeaning: "디지털 양식은 신규 입사 절차를 간소화하는 데 도움이 되었습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_750_850"], isCustom: false },
+
+      // 850-990
+      { id: "seed_17", word: "mitigate", meaning: "완화하다, 경감하다", example: "Backup generators were installed to mitigate outage risks.", exampleMeaning: "정전 위험을 완화하기 위해 비상 발전기가 설치되었습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_850_990"], isCustom: false },
+      { id: "seed_18", word: "scrutinize", meaning: "면밀히 조사하다, 정밀 검사하다", example: "Legal advisors scrutinized every clause of the merger deal.", exampleMeaning: "법률 고문들은 합병 계약의 모든 조항을 면밀히 검토했습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_850_990"], isCustom: false },
+      { id: "seed_19", word: "barring", meaning: "~을 제외하고, ~이 없다면", example: "Barring unforeseen delays, construction ends in October.", exampleMeaning: "예기치 못한 지연이 없다면 공사는 10월에 끝납니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_850_990"], isCustom: false },
+      { id: "seed_20", word: "unprecedented", meaning: "전례 없는", example: "The campaign generated unprecedented online traffic.", exampleMeaning: "그 캠페인은 전례 없는 온라인 트래픽을 유발했습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_850_990"], isCustom: false },
+      { id: "seed_21", word: "lucrative", meaning: "수익성이 좋은, 수지가 맞는", example: "They secured a lucrative distribution agreement in Europe.", exampleMeaning: "그들은 유럽에서 수익성 좋은 유통 계약을 체결했습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_850_990"], isCustom: false },
+      { id: "seed_22", word: "contingent", meaning: "~에 달려 있는, ~을 조건으로 하는", example: "Approval is contingent upon final budget verification.", exampleMeaning: "승인은 최종 예산 검증 여부에 달려 있습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_850_990"], isCustom: false },
+      { id: "seed_23", word: "stipulate", meaning: "(계약·법률에) 규정하다, 명시하다", example: "The contract stipulates a thirty-day notice period.", exampleMeaning: "계약서에는 30일의 사전 통지 기간이 명시되어 있습니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_850_990"], isCustom: false },
+      { id: "seed_24", word: "commensurate", meaning: "(~에) 비례하는, 상응하는", example: "Compensation will be commensurate with relevant experience.", exampleMeaning: "보수는 관련 경력에 상응하여 책정될 것입니다.", bookmarked: false, wrongCount: 0, studiedCount: 0, lastWrongAt: 0, addedDate: TODAY, folders: ["f_850_990"], isCustom: false }
+    ];
+
+    let state = {
+      words: JSON.parse(localStorage.getItem("toeic_vocab_words_v2") || "null") || INITIAL_WORDS,
+      folders: JSON.parse(localStorage.getItem("toeic_vocab_folders_v2") || "null") || INITIAL_FOLDERS,
+      settings: JSON.parse(localStorage.getItem("toeic_vocab_settings_v2") || "null") || {
+        unknownFilterMode: "ask",
+        geminiApiKey: ""
+      },
+      tab: "card", // card | test
+      viewMode: "card", // card | list
+      filter: "all", // all | wrong | bookmark
+      selectedFolder: "all", // all | folderId
+      selectedDate: "all", // all | YYYY-MM-DD
+      wrongSort: "count", // count | recent
+      cardIndex: 0,
+      revealed: false,
+      searchQuery: "",
+
+      // 단어 추가 모달
+      showAddModal: false,
+      addTab: "text", // text | manual | image | excel
+      addInputText: "",
+      manualForm: { word: "", meaning: "", example: "", exampleMeaning: "" },
+      uploadedImageBase64: "",
+      uploadedImageMime: "image/jpeg",
+      aiLoading: false,
+      parsedPreview: [],
+      showUnknownBanner: false,
+
+      // 편집 / 폴더 / 설정 모달
+      editingWord: null,
+      folderAssignWordId: null,
+      showNewFolderModal: false,
+      showSettings: false,
+      exportScope: "wrong", // wrong | custom | bookmark | studied | all
+      toastMsg: "",
+
+      // 실전 테스트 상태 (Part 5 / Part 7 2종)
+      testMode: "part5", // part5 | part7
+      testScope: "all", // all | wrong | bookmark | folder:id | date:YYYY-MM-DD
+      testIndex: 0,
+      testQuestions: [],
+      testSelected: null,
+      testScore: 0,
+      testAiLoading: false
+    };
+
+    function save() {
+      localStorage.setItem("toeic_vocab_words_v2", JSON.stringify(state.words));
+      localStorage.setItem("toeic_vocab_folders_v2", JSON.stringify(state.folders));
+      localStorage.setItem("toeic_vocab_settings_v2", JSON.stringify(state.settings));
+    }
+
+    function showToast(msg) {
+      state.toastMsg = msg;
+      render();
+      setTimeout(() => {
+        if (state.toastMsg === msg) {
+          state.toastMsg = "";
+          render();
+        }
+      }, 2200);
+    }
+
+    // 카드 앞면에서 한글 해석을 100% 분리·제거하는 안전 함수
+    function splitExample(rawExample, rawExampleMeaning) {
+      let en = (rawExample || "").trim();
+      let ko = (rawExampleMeaning || "").trim();
+      const parenMatch = en.match(/^(.*?)\s*\(([^)]*[가-힣]+[^)]*)\)\s*$/);
+      if (parenMatch) {
+        en = parenMatch[1].trim();
+        if (!ko) ko = parenMatch[2].trim();
+      }
+      const krIndex = en.search(/[가-힣]/);
+      if (krIndex !== -1) {
+        const extractedKo = en.slice(krIndex).trim();
+        en = en.slice(0, krIndex).replace(/[-/•:]+$/, "").trim();
+        if (!ko) ko = extractedKo;
+      }
+      return { en, ko };
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getFilteredWords() {
+      let list = [...state.words];
+      if (state.selectedFolder !== "all") {
+        list = list.filter(w => Array.isArray(w.folders) && w.folders.includes(state.selectedFolder));
+      }
+      if (state.selectedDate !== "all") {
+        list = list.filter(w => (w.addedDate || TODAY) === state.selectedDate);
+      }
+      if (state.filter === "wrong") {
+        list = list.filter(w => (w.wrongCount || 0) > 0);
+        if (state.wrongSort === "count") list.sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0));
+        else list.sort((a, b) => (b.lastWrongAt || 0) - (a.lastWrongAt || 0));
+      } else if (state.filter === "bookmark") {
+        list = list.filter(w => w.bookmarked);
+      }
+      return list;
+    }
+
+    function getDateChips() {
+      const map = new Map();
+      state.words.forEach(w => {
+        const d = w.addedDate || TODAY;
+        map.set(d, (map.get(d) || 0) + 1);
+      });
+      return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+    }
+
+    function formatShortDate(d) {
+      const parts = d.split("-");
+      return parts.length === 3 ? `${Number(parts[1])}/${Number(parts[2])}` : d;
+    }
+
+    // --- Gemini API 호출 ---
+    async function callGemini(parts) {
+      const key = (state.settings.geminiApiKey || "").trim();
+      if (!key) throw new Error("NO_KEY");
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+      return JSON.parse(rawText);
+    }
+
+    // --- 로컬 텍스트 파싱 ---
+    function parseInputTextLocal(raw) {
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const items = [];
+      let current = null;
+
+      for (const line of lines) {
+        if (/^[•\-*]?\s*예\s*[:：]/.test(line) && current) {
+          const exRaw = line.replace(/^[•\-*]?\s*예\s*[:：]\s*/, "");
+          const { en, ko } = splitExample(exRaw, "");
+          current.example = en;
+          current.exampleMeaning = ko;
+          continue;
+        }
+        if (!line.includes("=") && !line.includes(" - ") && /^[a-zA-Z\s,()-]+$/.test(line) && line.includes(",")) {
+          line.split(",").map(s => s.trim()).filter(Boolean).forEach(w => {
+            items.push({ word: w, meaning: "", example: "", exampleMeaning: "", isUnknown: null, checked: true });
+          });
+          current = null;
+          continue;
+        }
+        let cleaned = line.replace(/^\d+[\.\)]\s*/, "");
+        const hasWrong = /❌|몰라|틀림|오답|\(x\)/i.test(cleaned);
+        const hasRight = /⭕|졸업|성공|정확|나이스/.test(cleaned);
+        const isUnknown = hasWrong ? true : (hasRight ? false : null);
+
+        cleaned = cleaned
+          .replace(/[⭕❌🎉🔥😎👏]/g, "")
+          .replace(/\((?:토익|복습|졸업|오답|나이스|정확)[^)]*\)/g, "")
+          .replace(/(나이스!|정확해!|복습 성공!|졸업)/g, "")
+          .trim();
+
+        const sepMatch = cleaned.match(/^([a-zA-Z\s()\/-]+?)\s*(?:=|:|-)\s*(.+)$/);
+        if (sepMatch) {
+          current = { word: sepMatch[1].trim(), meaning: sepMatch[2].trim(), example: "", exampleMeaning: "", isUnknown, checked: true };
+          items.push(current);
+        } else if (/^[a-zA-Z\s()-]+$/.test(cleaned)) {
+          current = { word: cleaned, meaning: "", example: "", exampleMeaning: "", isUnknown, checked: true };
+          items.push(current);
+        }
+      }
+      applyUnknownFilter(items);
+    }
+
+    function applyUnknownFilter(items) {
+      const hasMixed = items.some(i => i.isUnknown === true) && items.some(i => i.isUnknown === false);
+      state.showUnknownBanner = hasMixed && state.settings.unknownFilterMode === "ask";
+      if (state.settings.unknownFilterMode === "unknownOnly" && items.some(i => i.isUnknown === true)) {
+        items.forEach(i => { i.checked = i.isUnknown === true; });
+      }
+      state.parsedPreview = items;
+    }
+
+    window.runAiTextParse = async () => {
+      if (!state.addInputText.trim()) return;
+      if (!state.settings.geminiApiKey) {
+        showToast("⚙️ 설정에서 Gemini API 키를 먼저 입력해 주세요!");
+        return;
+      }
+      state.aiLoading = true;
+      render();
+      try {
+        const prompt = `다음 텍스트에서 영어 단어들을 추출해 토익 학습용 JSON 배열로 반환해.
+필드 분리 규칙 (엄격 준수):
+1. word: 순수 영단어
+2. meaning: 단어의 토익 빈출 한국어 뜻
+3. example: 한글이 전혀 포함되지 않은 순수 영어 예문
+4. exampleMeaning: 예문의 자연스러운 한국어 해석
+5. isUnknown: ❌, 몰라, 틀림, 오답 표시가 있으면 true, ⭕, 맞음, 졸업 표시가 있으면 false, 없으면 null
+JSON 배열 스키마만 출력: [{"word": "string", "meaning": "string", "example": "string", "exampleMeaning": "string", "isUnknown": true | false | null}]
+
+입력 텍스트:
+${state.addInputText}`;
+        const result = await callGemini([{ text: prompt }]);
+        const items = (Array.isArray(result) ? result : []).map(r => {
+          const { en, ko } = splitExample(r.example || "", r.exampleMeaning || "");
+          return {
+            word: (r.word || "").trim(),
+            meaning: (r.meaning || "").trim(),
+            example: en,
+            exampleMeaning: ko,
+            isUnknown: typeof r.isUnknown === "boolean" ? r.isUnknown : null,
+            checked: true
+          };
+        });
+        applyUnknownFilter(items);
+        showToast(`✨ AI가 ${items.length}개 단어를 완성했어요!`);
+      } catch (e) {
+        showToast("AI 요청 실패! API 키를 확인해 주세요.");
+      } finally {
+        state.aiLoading = false;
+        render();
+      }
+    };
+
+    window.handleImageSelect = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      state.uploadedImageMime = file.type || "image/jpeg";
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.uploadedImageBase64 = String(reader.result || "").split(",")[1] || "";
+        render();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.runAiImageExtract = async () => {
+      if (!state.uploadedImageBase64) return;
+      if (!state.settings.geminiApiKey) {
+        showToast("⚙️ 설정에서 Gemini API 키를 먼저 입력해 주세요!");
+        return;
+      }
+      state.aiLoading = true;
+      render();
+      try {
+        const prompt = `이 사진 속 주요 토익/비즈니스 영단어들을 추출해 JSON 배열로 반환해.
+중요 필드 분리 규칙:
+- 반드시 {"word": "영단어", "meaning": "단어 한국어 뜻", "example": "한글이 전혀 포함되지 않은 순수 영어 예문", "exampleMeaning": "예문의 한국어 해석", "isUnknown": true | false | null} 구조의 4개 필드로 엄격히 분리해 반환할 것.
+- 사진 속에 예문이 함께 찍혀 있으면 그 예문과 해석을 분리해 넣고, 사진에 영단어만 있으면 토익 실전용 순수 영어 예문(example)과 한국어 해석(exampleMeaning)을 각각 분리 생성할 것.
+- 체크/오답 표시가 있으면 isUnknown: true, 없으면 null.
+JSON 배열만 출력.`;
+        const result = await callGemini([
+          { text: prompt },
+          { inlineData: { mimeType: state.uploadedImageMime, data: state.uploadedImageBase64 } }
+        ]);
+        const items = (Array.isArray(result) ? result : []).map(r => {
+          const { en, ko } = splitExample(r.example || "", r.exampleMeaning || "");
+          return {
+            word: (r.word || "").trim(),
+            meaning: (r.meaning || "").trim(),
+            example: en,
+            exampleMeaning: ko,
+            isUnknown: typeof r.isUnknown === "boolean" ? r.isUnknown : null,
+            checked: true
+          };
+        });
+        applyUnknownFilter(items);
+        showToast(`📷 사진에서 ${items.length}개 단어 추출 완료!`);
+      } catch (e) {
+        showToast("사진 인식 실패! API 키를 확인해 주세요.");
+      } finally {
+        state.aiLoading = false;
+        render();
+      }
+    };
+
+    // --- 엑셀(.xlsx / .csv) 업로드 및 내보내기 ---
+    window.handleExcelUpload = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (typeof XLSX === "undefined") {
+        showToast("엑셀 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const wb = XLSX.read(evt.target.result, { type: "array" });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+          if (!rows || rows.length === 0) {
+            showToast("엑셀 시트에 데이터가 없습니다.");
+            return;
+          }
+          const firstRow = rows[0].map(c => String(c).trim().toLowerCase());
+          const hasHeader = firstRow.some(h => ["영단어", "단어", "word", "뜻", "meaning", "예문", "example"].includes(h));
+
+          let colWord = 0, colMeaning = 1, colEx = 2, colExKo = 3, colFolder = 4;
+          let startIdx = 0;
+
+          if (hasHeader) {
+            startIdx = 1;
+            const findCol = keys => firstRow.findIndex(h => keys.includes(h));
+            const wIdx = findCol(["영단어", "단어", "word"]);
+            const mIdx = findCol(["뜻", "의미", "한국어 뜻", "meaning"]);
+            const eIdx = findCol(["예문", "순수 영어 예문", "영어 예문", "example"]);
+            const kIdx = findCol(["예문해석", "예문 해석", "예문 한글 해석", "해석", "examplemeaning"]);
+            const fIdx = findCol(["폴더", "folder", "folders"]);
+            if (wIdx !== -1) colWord = wIdx;
+            if (mIdx !== -1) colMeaning = mIdx;
+            if (eIdx !== -1) colEx = eIdx;
+            if (kIdx !== -1) colExKo = kIdx;
+            colFolder = fIdx;
+          }
+
+          const items = [];
+          for (let i = startIdx; i < rows.length; i++) {
+            const r = rows[i];
+            const word = String(r[colWord] || "").trim();
+            if (!word) continue;
+            const meaning = String(r[colMeaning] || "").trim();
+            const { en, ko } = splitExample(String(r[colEx] || ""), String(r[colExKo] || ""));
+            const folderRaw = colFolder !== -1 ? String(r[colFolder] || "").trim() : "";
+            items.push({
+              word,
+              meaning,
+              example: en,
+              exampleMeaning: ko,
+              folderName: folderRaw,
+              isUnknown: null,
+              checked: true
+            });
+          }
+          state.parsedPreview = items;
+          state.showUnknownBanner = false;
+          showToast(`📊 엑셀에서 ${items.length}개 단어를 불러왔어요!`);
+        } catch (err) {
+          console.error(err);
+          showToast("엑셀 파일을 읽는 중 오류가 발생했습니다.");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    };
+
+    window.downloadSampleExcel = () => {
+      if (typeof XLSX === "undefined") return;
+      const sampleRows = [
+        ["영단어", "한국어 뜻", "순수 영어 예문", "예문 한글 해석", "폴더"],
+        ["expedite", "신속히 처리하다, 앞당기다", "Please expedite the approval process so we can sign on time.", "제시간에 서명할 수 있도록 승인 절차를 신속히 처리해 주세요.", "토익 750-850"],
+        ["mitigate", "완화하다, 경감하다", "New safety protocols were introduced to mitigate workplace risks.", "작업장 위험을 완화하기 위해 새로운 안전 수칙이 도입되었습니다.", "토익 850-990"]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(sampleRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "단어양식");
+      XLSX.writeFile(wb, "영단어장_업로드_샘플양식.xlsx");
+    };
+
+    window.exportWordsExcel = () => {
+      if (typeof XLSX === "undefined") {
+        showToast("엑셀 라이브러리를 불러오는 중입니다.");
+        return;
+      }
+      let targetList = [...state.words];
+      let fileLabel = "전체단어";
+      if (state.exportScope === "wrong") {
+        targetList = targetList.filter(w => (w.wrongCount || 0) > 0);
+        fileLabel = "틀린단어";
+      } else if (state.exportScope === "custom") {
+        targetList = targetList.filter(w => w.isCustom === true);
+        fileLabel = "내가추가한단어";
+      } else if (state.exportScope === "bookmark") {
+        targetList = targetList.filter(w => w.bookmarked === true);
+        fileLabel = "북마크단어";
+      } else if (state.exportScope === "studied") {
+        targetList = targetList.filter(w => (w.studiedCount || 0) > 0);
+        fileLabel = "내가공부한단어";
+      }
+
+      if (targetList.length === 0) {
+        showToast("선택한 조건에 해당하는 단어가 없어요!");
+        return;
+      }
+
+      const header = ["영단어", "한국어 뜻", "순수 영어 예문", "예문 한글 해석", "폴더", "오답횟수", "학습횟수", "북마크여부", "추가날짜"];
+      const body = targetList.map(w => {
+        const { en, ko } = splitExample(w.example, w.exampleMeaning);
+        const folderNames = (w.folders || [])
+          .map(fid => state.folders.find(f => f.id === fid)?.name || "")
+          .filter(Boolean)
+          .join(", ");
+        return [
+          w.word,
+          w.meaning || "",
+          en,
+          ko,
+          folderNames,
+          w.wrongCount || 0,
+          w.studiedCount || 0,
+          w.bookmarked ? "Y" : "N",
+          w.addedDate || TODAY
+        ];
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet([header, ...body]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, fileLabel);
+      XLSX.writeFile(wb, `토익단어장_${fileLabel}_${TODAY}.xlsx`);
+      showToast(`📥 ${fileLabel} (${targetList.length}개) 엑셀 다운로드 완료!`);
+    };
+
+    // --- 실전 테스트 (Part 5 / Part 7 2종, 시제·수일치·태 반영) ---
+    function getTestPool() {
+      let pool = [...state.words];
+      if (state.testScope === "wrong") pool = pool.filter(w => (w.wrongCount || 0) > 0);
+      else if (state.testScope === "bookmark") pool = pool.filter(w => w.bookmarked);
+      else if (state.testScope.startsWith("folder:")) {
+        const fid = state.testScope.slice(7);
+        pool = pool.filter(w => Array.isArray(w.folders) && w.folders.includes(fid));
+      } else if (state.testScope.startsWith("date:")) {
+        const d = state.testScope.slice(5);
+        pool = pool.filter(w => (w.addedDate || TODAY) === d);
+      }
+      return pool;
+    }
+
+    function extractInflectedForm(sentence, baseWord) {
+      const stem = baseWord.replace(/e$/, "");
+      const escapedBase = baseWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const escapedStem = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`\\b(${escapedBase}[a-zA-Z]*|${escapedStem}(?:ed|ing|es|s|tion|ment|ly))\\b`, "i");
+      const match = sentence.match(regex);
+      return match ? { matchedText: match[0], regex } : null;
+    }
+
+    function inflectDistractor(distractor, targetMatched) {
+      const lower = targetMatched.toLowerCase();
+      let result = distractor;
+      if (lower.endsWith("ed")) {
+        result = distractor.endsWith("e") ? distractor + "d" : distractor + "ed";
+      } else if (lower.endsWith("ing")) {
+        result = distractor.endsWith("e") ? distractor.slice(0, -1) + "ing" : distractor + "ing";
+      } else if (lower.endsWith("s") && !lower.endsWith("ss") && !lower.endsWith("ous")) {
+        if (/(?:s|x|z|ch|sh)$/.test(distractor)) result = distractor + "es";
+        else if (/[^aeiou]y$/.test(distractor)) result = distractor.slice(0, -1) + "ies";
+        else result = distractor + "s";
+      }
+      if (targetMatched[0] === targetMatched[0].toUpperCase()) {
+        result = result.charAt(0).toUpperCase() + result.slice(1);
+      }
+      return result;
+    }
+
+    function startTestLocal() {
+      const pool = getTestPool();
+      if (pool.length === 0) {
+        state.testQuestions = [];
+        return;
+      }
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+
+      if (state.testMode === "part7") {
+        const sample = shuffled.slice(0, 3);
+        const w1 = sample[0];
+        const w2 = sample[1] || sample[0];
+        state.testQuestions = [{
+          type: "part7",
+          wordObj: w1,
+          passageTitle: "MEMO | To: All Department Heads | Subject: Quarterly Operations Update",
+          passageBody: `Please be advised that our team will ${w1.word} current workflow procedures starting next Monday. In addition, we have arranged ${w2.word} support sessions for all staff members. For further details, please review the attached guidelines before Friday.`,
+          questionText: "According to the memo, what is scheduled to happen next Monday?",
+          options: [
+            `Procedures involving "${w1.meaning}" will take place`,
+            "All staff training sessions will be permanently canceled",
+            "The main headquarters will relocate to another city",
+            "Annual employee leave allowances will be reduced"
+          ],
+          answer: `Procedures involving "${w1.meaning}" will take place`,
+          sentenceKo: `안내문에 따르면 다음 주 월요일부터 '${w1.word}(${w1.meaning})' 관련 절차가 진행될 예정입니다.`,
+          explanation: `지문 속 '${w1.word}'의 핵심 의미(${w1.meaning})를 파악하는 토익 Part 7 패러프레이징 유형입니다. 상단 [✨ AI Part 7 지문 생성]을 누르면 매번 새 이메일/공고 독해 지문이 출제됩니다.`
+        }];
+      } else {
+        state.testQuestions = shuffled.map(target => {
+          const { en, ko } = splitExample(target.example, target.exampleMeaning);
+          const found = en ? extractInflectedForm(en, target.word) : null;
+          const answerText = found ? found.matchedText : target.word;
+          const blankSentence = found
+            ? en.replace(found.regex, "_______")
+            : (en ? `${en} [뜻: ${target.meaning}]` : `Choose the word that means "${target.meaning}": _______`);
+
+          const rawDistractors = state.words
+            .filter(w => w.id !== target.id)
+            .sort(() => Math.random() - 0.5)
+            .slice(0, 3)
+            .map(w => w.word);
+          const fallback = ["expedite", "allocate", "comply", "implement", "scrutinize", "mitigate"];
+          while (rawDistractors.length < 3) {
+            const c = fallback.find(f => f !== target.word && !rawDistractors.includes(f));
+            if (!c) break;
+            rawDistractors.push(c);
+          }
+          const options = [answerText, ...rawDistractors.map(d => inflectDistractor(d, answerText))].sort(() => Math.random() - 0.5);
+          return {
+            type: "part5",
+            wordObj: target,
+            blankSentence,
+            sentenceKo: ko,
+            explanation: answerText.toLowerCase() !== target.word.toLowerCase()
+              ? `문장의 시제·수일치·능/수동태 문맥에 맞게 원형 '${target.word}'가 '${answerText}' 형태로 활용되었습니다.`
+              : "문맥상 의미와 품사 형태가 가장 자연스러운 어휘를 고르는 문제입니다.",
+            options,
+            answer: answerText
+          };
+        });
+      }
+
+      state.testIndex = 0;
+      state.testSelected = null;
+      state.testScore = 0;
+    }
+
+    window.startTestAi = async () => {
+      const pool = getTestPool();
+      if (pool.length === 0) return;
+      if (!state.settings.geminiApiKey) {
+        showToast("⚙️ 설정에서 Gemini API 키를 먼저 입력해 주세요!");
+        return;
+      }
+      state.testAiLoading = true;
+      render();
+      try {
+        const targets = [...pool].sort(() => Math.random() - 0.5).slice(0, 5);
+        const targetListStr = targets.map(t => `${t.word} (${t.meaning})`).join(", ");
+
+        if (state.testMode === "part7") {
+          const prompt = `다음 토익 영단어들(${targetListStr}) 중 최소 3개 이상을 자연스럽게 녹여낸 실제 토익 Part 7 스타일의 비즈니스 이메일 또는 사내 공고문 지문 1개와, 지문 내용을 패러프레이징(다른 표현으로 바꿔 말하기)해서 풀어야 하는 객관식 독해 문제 3개를 출제해 줘.
+JSON 배열 스키마만 출력:
+[{
+  "targetWord": "핵심정답관련단어",
+  "passageTitle": "이메일/공고 제목 줄",
+  "passageBody": "영어 본문 지문 (2~3문단)",
+  "questionText": "영어 독해 질문",
+  "options": ["보기A", "보기B", "보기C", "보기D"],
+  "answer": "정답보기텍스트",
+  "sentenceKo": "지문 및 질문 핵심 해석",
+  "explanation": "정답 근거 및 패러프레이징 해설"
+}]`;
+          const res = await callGemini([{ text: prompt }]);
+          state.testQuestions = (Array.isArray(res) ? res : []).map(q => ({
+            type: "part7",
+            wordObj: targets.find(t => t.word.toLowerCase() === (q.targetWord || "").toLowerCase()) || targets[0],
+            passageTitle: q.passageTitle || "Business Notice",
+            passageBody: q.passageBody || "",
+            questionText: q.questionText || "",
+            options: q.options || [],
+            answer: q.answer,
+            sentenceKo: q.sentenceKo || "",
+            explanation: q.explanation || ""
+          }));
+        } else {
+          const prompt = `다음 영단어들을 정답으로 하는 토익 Part 5 비즈니스 단문 빈칸 객관식 문제를 각 단어당 1문제씩 출제해 줘.
+대상 단어: ${targetListStr}
+필수 문법 규칙:
+1. 문장의 시제(과거/현재/미래/완료), 수일치(3인칭 단수 -s 등), 능동태·수동태(예: will be reimbursed, was mitigated, accommodates 등)에 맞게 동사의 형태를 반드시 정확히 변형해 출제할 것!
+2. 보기 4개(options)도 정답과 동일한 문법 형태(시제·수일치·태·품사)로 통일해서 진짜 토익 어휘 문제처럼 구성할 것!
+3. 빈칸은 반드시 "_______" 로 표시.
+JSON 배열 스키마만 출력:
+[{"targetWord": "원래영단어", "blankSentence": "영어 빈칸 문장", "sentenceKo": "문장 한국어 해석", "explanation": "시제·수일치·능/수동태 변형 및 어휘 해설", "options": ["보기A", "보기B", "보기C", "보기D"], "answer": "정답보기텍스트"}]`;
+          const res = await callGemini([{ text: prompt }]);
+          state.testQuestions = (Array.isArray(res) ? res : []).map(q => ({
+            type: "part5",
+            wordObj: targets.find(t => t.word.toLowerCase() === (q.targetWord || "").toLowerCase()) || targets[0],
+            blankSentence: q.blankSentence,
+            sentenceKo: q.sentenceKo || "",
+            explanation: q.explanation || "",
+            options: q.options || [],
+            answer: q.answer
+          }));
+        }
+        state.testIndex = 0;
+        state.testSelected = null;
+        state.testScore = 0;
+        showToast("✨ AI가 실전 테스트를 출제했어요!");
+      } catch (e) {
+        showToast("AI 출제 실패! API 키를 확인해 주세요.");
+      } finally {
+        state.testAiLoading = false;
+        render();
+      }
+    };
+
+    // --- 화면 렌더링 ---
+    function render() {
+      const app = document.getElementById("app");
+      const wrongCount = state.words.filter(w => (w.wrongCount || 0) > 0).length;
+      const deck = getFilteredWords();
+      const dateChips = getDateChips();
+      const hasKey = Boolean((state.settings.geminiApiKey || "").trim());
+
+      let mainContent = "";
+
+      if (state.tab === "card") {
+        mainContent += `
+          <header class="flex items-center justify-between px-4 pt-4 shrink-0">
+            <div class="flex items-center gap-1.5">
+              ${[
+                { id: "all", label: "전체" },
+                { id: "wrong", label: "틀린 단어" },
+                { id: "bookmark", label: "북마크" }
+              ].map(c => `
+                <button onclick="setFilter('${c.id}')" class="flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition ${
+                  state.filter === c.id ? "bg-[#4F46E5] text-white" : "bg-white text-gray-700"
+                }">
+                  ${c.label}
+                  ${c.id === "wrong" && wrongCount > 0 ? `<span class="flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                    state.filter === "wrong" ? "bg-white text-[#4F46E5]" : "bg-red-500 text-white"
+                  }">${wrongCount}</span>` : ""}
+                </button>
+              `).join("")}
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="toggleViewMode()" title="목록/카드 전환" class="flex w-9 h-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-200/60">
+                ${state.viewMode === "card"
+                  ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>`
+                  : `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>`}
+              </button>
+              <button onclick="openSettings()" title="설정" class="relative flex w-9 h-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-200/60">
+                ${!hasKey ? `<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>` : ""}
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <!-- 아이폰 앨범식 스마트 폴더 바 -->
+          <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-4 pt-2.5 shrink-0">
+            <button onclick="setFolderFilter('all')" class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+              state.selectedFolder === "all" ? "bg-indigo-600 text-white" : "bg-white text-gray-600"
+            }">📁 전체 폴더</button>
+            ${state.folders.map(f => {
+              const cnt = state.words.filter(w => Array.isArray(w.folders) && w.folders.includes(f.id)).length;
+              return `
+                <button onclick="setFolderFilter('${f.id}')" class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                  state.selectedFolder === f.id ? "bg-indigo-600 text-white" : "bg-white text-gray-600"
+                }">📂 ${escapeHtml(f.name)} (${cnt})</button>
+              `;
+            }).join("")}
+            <button onclick="openNewFolderModal()" class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-[#4F46E5]">+ 폴더</button>
+          </div>
+
+          <!-- 날짜별 복습 필터 -->
+          <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-4 pt-2 shrink-0">
+            <button onclick="setDateFilter('all')" class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              state.selectedDate === "all" ? "bg-gray-800 text-white" : "bg-white/80 text-gray-500"
+            }">전체 날짜</button>
+            ${dateChips.map(([d, cnt]) => `
+              <button onclick="setDateFilter('${d}')" class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                state.selectedDate === d ? "bg-gray-800 text-white" : "bg-white/80 text-gray-500"
+              }">${formatShortDate(d)} (${cnt})</button>
+            `).join("")}
+          </div>
+        `;
+
+        if (state.filter === "wrong") {
+          mainContent += `
+            <div class="mx-4 mt-2 grid grid-cols-2 rounded-xl bg-gray-200/70 p-1 shrink-0">
+              <button onclick="setWrongSort('count')" class="h-7 rounded-lg text-xs font-semibold ${
+                state.wrongSort === "count" ? "bg-white text-gray-900 shadow-xs" : "text-gray-500"
+              }">누적 오답순</button>
+              <button onclick="setWrongSort('recent')" class="h-7 rounded-lg text-xs font-semibold ${
+                state.wrongSort === "recent" ? "bg-white text-gray-900 shadow-xs" : "text-gray-500"
+              }">최신 오답순</button>
+            </div>
+          `;
+        }
+
+        if (deck.length === 0) {
+          const emptyMap = {
+            all: ["조건에 맞는 단어가 없어요", "상단 폴더/날짜 필터를 바꾸거나 단어를 추가해 보세요."],
+            wrong: ["틀린 단어가 없어요 🎉", "'몰라요'를 누르거나 실전 테스트에서 틀리면 여기에 쌓여요."],
+            bookmark: ["북마크한 단어가 없어요", "카드 오른쪽 위 책갈피를 눌러 모아보세요."]
+          };
+          mainContent += `
+            <div class="flex flex-1 flex-col items-center justify-center gap-2 px-8 text-center pb-20">
+              <p class="text-lg font-bold text-gray-900">${emptyMap[state.filter][0]}</p>
+              <p class="text-sm text-gray-500">${emptyMap[state.filter][1]}</p>
+            </div>
+          `;
+        } else if (state.viewMode === "list") {
+          const q = state.searchQuery.trim().toLowerCase();
+          const list = q
+            ? deck.filter(w =>
+                w.word.toLowerCase().includes(q) ||
+                (w.meaning && w.meaning.toLowerCase().includes(q)) ||
+                (w.example && w.example.toLowerCase().includes(q))
+              )
+            : deck;
+
+          mainContent += `
+            <div class="px-4 pt-2.5 shrink-0">
+              <input type="text" value="${escapeHtml(state.searchQuery)}" oninput="updateSearch(this.value)"
+                placeholder="영단어, 뜻, 예문 검색..."
+                class="w-full h-10 rounded-xl bg-white px-3.5 text-sm outline-none placeholder:text-gray-400" />
+            </div>
+            <ul class="mt-2 flex-1 overflow-y-auto px-4 pb-24 flex flex-col gap-2">
+              ${list.map(w => {
+                const { en, ko } = splitExample(w.example, w.exampleMeaning);
+                return `
+                  <li class="rounded-2xl bg-white px-4 py-3 shadow-2xs">
+                    <div class="flex items-start justify-between gap-2">
+                      <div onclick="openEdit('${w.id}')" class="min-w-0 flex-1 cursor-pointer">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[17px] font-bold text-gray-900">${escapeHtml(w.word)}</span>
+                          ${(w.wrongCount || 0) > 0 ? `<span class="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-500">오답 ${w.wrongCount}</span>` : ""}
+                          ${(w.folders || []).map(fid => {
+                            const fObj = state.folders.find(f => f.id === fid);
+                            return fObj ? `<span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#4F46E5]">${escapeHtml(fObj.name)}</span>` : "";
+                          }).join("")}
+                        </div>
+                        <p class="text-sm font-medium text-gray-700 mt-0.5">${escapeHtml(w.meaning) || "뜻 없음 (탭하여 수정)"}</p>
+                        ${en ? `<p class="text-xs text-gray-500 mt-1 line-clamp-1">${escapeHtml(en)}</p>` : ""}
+                        ${ko ? `<p class="text-[11px] text-gray-400 line-clamp-1">${escapeHtml(ko)}</p>` : ""}
+                      </div>
+                      <div class="flex items-center shrink-0">
+                        <button onclick="openFolderAssign('${w.id}')" class="p-1.5 text-gray-400 hover:text-[#4F46E5]" title="폴더 담기">📁</button>
+                        <button onclick="openEdit('${w.id}')" class="p-1.5 text-gray-500 hover:text-gray-900" title="단어/뜻/예문 수정">✏️</button>
+                        <button onclick="toggleBookmark('${w.id}')" class="p-1.5 ${w.bookmarked ? "opacity-100" : "opacity-30"}" title="북마크">🔖</button>
+                        <button onclick="deleteWord('${w.id}')" class="p-1.5 text-gray-400 hover:text-red-500" title="삭제">🗑️</button>
+                      </div>
+                    </div>
+                  </li>
+                `;
+              }).join("")}
+            </ul>
+          `;
+        } else {
+          const pos = ((state.cardIndex % deck.length) + deck.length) % deck.length;
+          const cur = deck[pos];
+          const { en, ko } = splitExample(cur.example, cur.exampleMeaning);
+
+          mainContent += `
+            <div class="flex-1 flex flex-col px-4 py-2.5 min-h-0">
+              <div onclick="toggleReveal()" class="flex-1 rounded-3xl bg-white p-6 flex flex-col justify-between shadow-xs cursor-pointer transition active:scale-[0.995]">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-gray-400">${pos + 1} / ${deck.length}</span>
+                    <div class="flex items-center gap-0.5" onclick="event.stopPropagation()">
+                      ${state.filter === "wrong" ? `
+                        <button onclick="graduateWord('${cur.id}')" class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-[#4F46E5] mr-1">🎓 졸업</button>
+                      ` : ""}
+                      <button onclick="openFolderAssign('${cur.id}')" class="p-1.5 text-gray-400 hover:text-[#4F46E5]" title="폴더에 담기">📁</button>
+                      <button onclick="openEdit('${cur.id}')" class="p-1.5 text-gray-400 hover:text-gray-700" title="편집">✏️</button>
+                      <button onclick="toggleBookmark('${cur.id}')" class="p-1.5 text-lg ${cur.bookmarked ? "opacity-100" : "opacity-30"}" title="북마크">🔖</button>
+                    </div>
+                  </div>
+
+                  <h1 class="mt-5 text-[36px] font-extrabold tracking-tight text-gray-950 break-words leading-tight">${escapeHtml(cur.word)}</h1>
+                  <!-- 카드 첫 화면(앞면)에는 순수 영어 예문만 표시 -->
+                  ${en ? `<p class="mt-3 text-[16px] leading-relaxed text-gray-700">${escapeHtml(en)}</p>` : ""}
+
+                  <!-- 카드를 탭할 때 단어 뜻과 예문 해석 동시 공개 -->
+                  ${state.revealed ? `
+                    <div class="mt-6 pt-5 border-t border-gray-100">
+                      <p class="text-[20px] font-bold text-[#4F46E5]">${escapeHtml(cur.meaning) || "등록된 뜻이 없어요"}</p>
+                      ${ko ? `<p class="mt-2 text-[14px] leading-relaxed text-gray-500">${escapeHtml(ko)}</p>` : ""}
+                    </div>
+                  ` : ""}
+                </div>
+
+                <p class="text-center text-xs text-gray-400 mt-4">
+                  ${state.revealed ? "카드를 탭하면 뜻과 예문 해석이 숨겨져요" : "카드를 탭하면 뜻과 예문 해석이 동시에 보여요"}
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-[1fr_1.3fr_1fr] gap-2.5 px-4 pb-24 shrink-0">
+              <button onclick="prevCard()" class="h-14 rounded-2xl bg-white text-[15px] font-bold text-gray-700 active:scale-[0.98] transition">◀ 이전</button>
+              <button onclick="markMiss('${cur.id}')" class="h-14 rounded-2xl bg-red-50 text-[16px] font-bold text-red-500 active:scale-[0.98] transition">몰라요</button>
+              <button onclick="nextCard('${cur.id}')" class="h-14 rounded-2xl bg-[#4F46E5] text-[15px] font-bold text-white active:scale-[0.98] transition">다음 ▶</button>
+            </div>
+          `;
+        }
+      } else if (state.tab === "test") {
+        const qItem = state.testQuestions[state.testIndex];
+        mainContent += `
+          <header class="px-4 pt-4 pb-2 shrink-0">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-extrabold text-gray-900">실전 테스트</h2>
+              <button onclick="startTestAi()" ${state.testAiLoading ? "disabled" : ""}
+                class="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-bold text-[#4F46E5] active:scale-95 transition">
+                ${state.testAiLoading ? "출제 중..." : (state.testMode === "part7" ? "✨ AI Part 7 지문 생성" : "✨ AI Part 5 문제 생성")}
+              </button>
+            </div>
+
+            <!-- 실전 테스트 2종 선택 (철자 테스트 제외) -->
+            <div class="mt-2.5 grid grid-cols-2 rounded-xl bg-gray-200/70 p-1 text-xs font-bold">
+              <button onclick="changeTestMode('part5')" class="h-8 rounded-lg ${state.testMode === "part5" ? "bg-white text-[#4F46E5] shadow-xs" : "text-gray-500"}">Part 5 빈칸 객관식</button>
+              <button onclick="changeTestMode('part7')" class="h-8 rounded-lg ${state.testMode === "part7" ? "bg-white text-[#4F46E5] shadow-xs" : "text-gray-500"}">Part 7 스타일 독해</button>
+            </div>
+
+            <!-- 출제 범위 선택 -->
+            <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-2.5">
+              ${[
+                { id: "all", label: "전체 단어" },
+                { id: "wrong", label: "틀린 단어만" },
+                { id: "bookmark", label: "북마크만" },
+                ...state.folders.map(f => ({ id: `folder:${f.id}`, label: `📂 ${f.name}` })),
+                ...dateChips.map(([d]) => ({ id: `date:${d}`, label: `${formatShortDate(d)} 단어` }))
+              ].map(s => `
+                <button onclick="changeTestScope('${s.id}')" class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                  state.testScope === s.id ? "bg-[#4F46E5] text-white" : "bg-white text-gray-600"
+                }">${escapeHtml(s.label)}</button>
+              `).join("")}
+            </div>
+          </header>
+        `;
+
+        if (!qItem) {
+          mainContent += `
+            <div class="flex-1 flex flex-col items-center justify-center px-8 text-center pb-20">
+              <p class="text-base font-bold text-gray-800">출제할 단어가 없어요</p>
+              <p class="text-sm text-gray-500 mt-1">다른 범위를 선택하거나 단어를 먼저 추가해 주세요.</p>
+            </div>
+          `;
+        } else {
+          const letters = ["(A)", "(B)", "(C)", "(D)"];
+          mainContent += `
+            <div class="flex-1 flex flex-col px-4 pt-2 pb-24 overflow-y-auto">
+              ${qItem.type === "part7" ? `
+                <div class="rounded-2xl bg-amber-50/70 border border-amber-200/70 p-4 mb-3">
+                  <p class="text-[11px] font-bold text-amber-800 mb-1.5">${escapeHtml(qItem.passageTitle)}</p>
+                  <p class="text-[13.5px] leading-relaxed text-gray-800 whitespace-pre-line">${escapeHtml(qItem.passageBody)}</p>
+                </div>
+              ` : ""}
+
+              <div class="rounded-3xl bg-white p-5 shadow-xs">
+                <div class="flex items-center justify-between text-xs font-semibold text-gray-400 mb-2.5">
+                  <span>${qItem.type === "part7" ? "Part 7 독해" : "Part 5 빈칸"} ${state.testIndex + 1} / ${state.testQuestions.length}</span>
+                  <span>점수 ${state.testScore}</span>
+                </div>
+                <p class="text-[16.5px] font-semibold leading-relaxed text-gray-900">
+                  ${escapeHtml(qItem.type === "part7" ? qItem.questionText : qItem.blankSentence)}
+                </p>
+              </div>
+
+              <div class="mt-3.5 flex flex-col gap-2">
+                ${qItem.options.map((opt, idx) => {
+                  let btnStyle = "bg-white text-gray-800 border border-transparent";
+                  if (state.testSelected !== null) {
+                    if (opt === qItem.answer) btnStyle = "bg-emerald-50 text-emerald-700 border border-emerald-400 font-bold";
+                    else if (opt === state.testSelected) btnStyle = "bg-red-50 text-red-600 border border-red-400 font-bold";
+                    else btnStyle = "bg-white/60 text-gray-400";
+                  }
+                  return `
+                    <button onclick="selectTestOption(${idx})" ${state.testSelected !== null ? "disabled" : ""}
+                      class="w-full rounded-2xl px-4 py-3 text-left text-[14.5px] transition ${btnStyle}">
+                      <span class="font-bold mr-2">${letters[idx]}</span> ${escapeHtml(opt)}
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+
+              ${state.testSelected !== null ? `
+                <div class="mt-3.5 rounded-2xl bg-indigo-50/80 p-4 text-sm">
+                  <p class="font-bold ${state.testSelected === qItem.answer ? "text-emerald-600" : "text-red-500"}">
+                    ${state.testSelected === qItem.answer ? "⭕ 정답입니다!" : `❌ 오답! 정답은 ${escapeHtml(qItem.answer)}`}
+                  </p>
+                  <p class="mt-1.5 font-semibold text-gray-800">${escapeHtml(qItem.wordObj.word)} : ${escapeHtml(qItem.wordObj.meaning)}</p>
+                  ${qItem.sentenceKo ? `<p class="mt-1 text-xs text-gray-600">${escapeHtml(qItem.sentenceKo)}</p>` : ""}
+                  ${qItem.explanation ? `<p class="mt-1 text-xs text-[#4F46E5] font-medium">💡 ${escapeHtml(qItem.explanation)}</p>` : ""}
+                  <button onclick="nextTestQuestion()" class="mt-3 w-full h-11 rounded-xl bg-[#4F46E5] text-white font-bold text-sm">
+                    ${state.testIndex + 1 < state.testQuestions.length ? "다음 문제 ▶" : "처음부터 다시 풀기 ↻"}
+                  </button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }
+      }
+
+      const bottomNav = `
+        <nav class="fixed bottom-0 w-full max-w-[420px] bg-white border-t border-gray-100 grid grid-cols-3 py-2 z-30">
+          <button onclick="switchTab('card')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold ${state.tab === "card" ? "text-[#4F46E5]" : "text-gray-400"}">
+            <span class="text-lg">📖</span><span>단어장</span>
+          </button>
+          <button onclick="switchTab('test')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold ${state.tab === "test" ? "text-[#4F46E5]" : "text-gray-400"}">
+            <span class="text-lg">📝</span><span>실전 테스트</span>
+          </button>
+          <button onclick="openAddModal()" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold text-gray-500">
+            <span class="flex w-6 h-6 items-center justify-center rounded-full bg-[#4F46E5] text-white text-base font-bold">+</span><span>단어 추가</span>
+          </button>
+        </nav>
+      `;
+
+      // 단어 추가 모달 (4가지 탭: 텍스트 복붙 / 직접 입력 / 사진 OCR / 엑셀 업로드)
+      const addModal = state.showAddModal ? `
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onclick="closeAddModal()">
+          <div class="w-full max-w-[420px] rounded-t-3xl bg-white p-5 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4"></div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-bold">단어 추가</h3>
+              <button onclick="closeAddModal()" class="text-gray-400 text-sm">닫기</button>
+            </div>
+
+            <div class="grid grid-cols-4 rounded-xl bg-gray-100 p-1 mb-3 text-[11px] font-bold">
+              <button onclick="setAddTab('text')" class="h-8 rounded-lg ${state.addTab === "text" ? "bg-white text-gray-900 shadow-xs" : "text-gray-500"}">텍스트 복붙</button>
+              <button onclick="setAddTab('manual')" class="h-8 rounded-lg ${state.addTab === "manual" ? "bg-white text-gray-900 shadow-xs" : "text-gray-500"}">직접 입력</button>
+              <button onclick="setAddTab('image')" class="h-8 rounded-lg ${state.addTab === "image" ? "bg-white text-gray-900 shadow-xs" : "text-gray-500"}">📷 사진 OCR</button>
+              <button onclick="setAddTab('excel')" class="h-8 rounded-lg ${state.addTab === "excel" ? "bg-white text-gray-900 shadow-xs" : "text-gray-500"}">📊 엑셀</button>
+            </div>
+
+            ${state.addTab === "text" ? `
+              <textarea rows="4" oninput="handleAddInput(this.value)" placeholder="여기에 복붙하세요!&#10;• 영단어만: expedite, tentative&#10;• 채팅 채점 결과 그대로 통복붙 가능 (❌ 모르는 단어 자동 감지)"
+                class="w-full rounded-2xl bg-gray-100 p-3.5 text-sm outline-none">${escapeHtml(state.addInputText)}</textarea>
+              <button onclick="runAiTextParse()" ${state.aiLoading ? "disabled" : ""}
+                class="mt-2 w-full h-10 rounded-xl bg-indigo-50 text-[#4F46E5] font-bold text-xs flex items-center justify-center gap-1.5">
+                ${state.aiLoading ? "✨ Gemini AI가 분석·자동완성 중..." : "✨ AI로 뜻·예문 자동완성 & 모르는 단어 추출"}
+              </button>
+            ` : state.addTab === "manual" ? `
+              <div class="flex flex-col gap-2.5 text-sm">
+                <input value="${escapeHtml(state.manualForm.word)}" oninput="state.manualForm.word = this.value" placeholder="영단어 (필수)" class="h-10 rounded-xl bg-gray-100 px-3 font-bold outline-none" />
+                <input value="${escapeHtml(state.manualForm.meaning)}" oninput="state.manualForm.meaning = this.value" placeholder="한국어 뜻 (필수)" class="h-10 rounded-xl bg-gray-100 px-3 outline-none" />
+                <textarea rows="2" oninput="state.manualForm.example = this.value" placeholder="순수 영어 예문 (선택 — 카드 앞면 표시)" class="rounded-xl bg-gray-100 p-3 outline-none">${escapeHtml(state.manualForm.example)}</textarea>
+                <textarea rows="2" oninput="state.manualForm.exampleMeaning = this.value" placeholder="예문 한글 해석 (카드 뒤집을 때만 표시)" class="rounded-xl bg-gray-100 p-3 outline-none">${escapeHtml(state.manualForm.exampleMeaning)}</textarea>
+                <button onclick="confirmManualWord()" class="mt-2 w-full h-12 rounded-2xl bg-[#4F46E5] text-white font-bold text-sm">단어 저장하기</button>
+              </div>
+            ` : state.addTab === "image" ? `
+              <div class="rounded-2xl border-2 border-dashed border-gray-200 p-4 text-center">
+                <input type="file" accept="image/*" onchange="handleImageSelect(event)" class="text-xs text-gray-500" />
+                ${state.uploadedImageBase64 ? `
+                  <img src="data:${state.uploadedImageMime};base64,${state.uploadedImageBase64}" class="mt-3 max-h-40 mx-auto rounded-xl object-contain" />
+                  <button onclick="runAiImageExtract()" ${state.aiLoading ? "disabled" : ""}
+                    class="mt-3 w-full h-10 rounded-xl bg-indigo-50 text-[#4F46E5] font-bold text-xs">
+                    ${state.aiLoading ? "📷 단어·뜻·예문·해석 분리 추출 중..." : "✨ 사진에서 영단어 추출하기 (4필드 자동 분리)"}
+                  </button>
+                ` : `<p class="mt-2 text-xs text-gray-400">단어장이나 문제집 사진을 선택하세요</p>`}
+              </div>
+            ` : `
+              <div class="rounded-2xl border-2 border-dashed border-gray-200 p-4 text-center">
+                <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="text-xs text-gray-500" />
+                <p class="mt-2 text-[11px] text-gray-500">1열: 영단어 / 2열: 뜻 / 3열: 영어 예문 / 4열: 예문 해석 / 5열: 폴더</p>
+                <button onclick="downloadSampleExcel()" class="mt-3 rounded-xl bg-gray-100 px-3 py-2 text-xs font-bold text-gray-700">📄 샘플 엑셀 양식 다운로드</button>
+              </div>
+            `}
+
+            ${state.addTab !== "manual" ? `
+              ${state.showUnknownBanner ? `
+                <div class="mt-3 flex items-center justify-between rounded-xl bg-indigo-50 px-3.5 py-2.5 text-xs">
+                  <span class="font-bold text-[#4F46E5]">모르는 단어(❌)만 선택할까요?</span>
+                  <div class="flex gap-1.5">
+                    <button onclick="selectOnlyUnknown(true)" class="rounded-lg bg-[#4F46E5] px-2.5 py-1 text-white font-bold">모르는 것만</button>
+                    <button onclick="selectOnlyUnknown(false)" class="rounded-lg bg-white px-2.5 py-1 text-gray-700 font-semibold">전체</button>
+                  </div>
+                </div>
+              ` : ""}
+
+              ${state.parsedPreview.length > 0 ? `
+                <div class="mt-3 flex flex-col gap-1.5 max-h-48 overflow-y-auto">
+                  ${state.parsedPreview.map((item, i) => `
+                    <label class="flex items-start gap-2.5 rounded-xl bg-gray-50 px-3 py-2 text-xs">
+                      <input type="checkbox" ${item.checked ? "checked" : ""} onchange="togglePreviewCheck(${i})" class="mt-0.5 accent-[#4F46E5]" />
+                      <div class="min-w-0 flex-1">
+                        <div>
+                          <span class="font-bold text-gray-900">${escapeHtml(item.word)}</span>
+                          ${item.isUnknown === true ? `<span class="ml-1 text-red-500 font-bold">❌</span>` : ""}
+                          <span class="text-gray-600 ml-1">${escapeHtml(item.meaning) || "(뜻 없음)"}</span>
+                        </div>
+                        ${item.example ? `<p class="text-[11px] text-gray-500 truncate mt-0.5">EN: ${escapeHtml(item.example)}</p>` : ""}
+                        ${item.exampleMeaning ? `<p class="text-[11px] text-gray-400 truncate">KO: ${escapeHtml(item.exampleMeaning)}</p>` : ""}
+                      </div>
+                    </label>
+                  `).join("")}
+                </div>
+              ` : ""}
+
+              <button onclick="confirmAddWords()" class="mt-4 w-full h-12 rounded-2xl bg-[#4F46E5] text-white font-bold text-sm">
+                ${state.parsedPreview.filter(i => i.checked).length > 0
+                  ? `${state.parsedPreview.filter(i => i.checked).length}개 단어 저장하기`
+                  : "추가할 단어를 입력하세요"}
+              </button>
+            ` : ""}
+          </div>
+        </div>
+      ` : "";
+
+      // 스마트 폴더 담기 모달
+      const assignWord = state.folderAssignWordId ? state.words.find(w => w.id === state.folderAssignWordId) : null;
+      const folderAssignModal = assignWord ? `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onclick="closeFolderAssign()">
+          <div class="w-full max-w-[360px] rounded-3xl bg-white p-5" onclick="event.stopPropagation()">
+            <h3 class="text-base font-bold mb-1">📂 폴더에 단어 담기</h3>
+            <p class="text-xs text-gray-400 mb-3">"${escapeHtml(assignWord.word)}" — 원본은 유지되고 선택한 폴더에서 모아볼 수 있어요.</p>
+            <div class="flex flex-col gap-1.5 max-h-48 overflow-y-auto mb-3">
+              ${state.folders.map(f => {
+                const checked = Array.isArray(assignWord.folders) && assignWord.folders.includes(f.id);
+                return `
+                  <label class="flex items-center justify-between rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm">
+                    <span class="font-semibold text-gray-800">📂 ${escapeHtml(f.name)}</span>
+                    <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleWordFolder('${assignWord.id}', '${f.id}')" class="w-4 h-4 accent-[#4F46E5]" />
+                  </label>
+                `;
+              }).join("")}
+            </div>
+            <div class="flex gap-1.5 mb-3">
+              <input id="inline-new-folder" type="text" placeholder="새 폴더 이름..." class="flex-1 h-9 rounded-xl bg-gray-100 px-3 text-xs outline-none" />
+              <button onclick="createFolderInline('${assignWord.id}')" class="h-9 px-3 rounded-xl bg-indigo-50 text-[#4F46E5] text-xs font-bold">+ 만들기</button>
+            </div>
+            <button onclick="closeFolderAssign()" class="w-full h-10 rounded-xl bg-[#4F46E5] text-white font-bold text-sm">완료</button>
+          </div>
+        </div>
+      ` : "";
+
+      // 폴더 관리 모달
+      const newFolderModal = state.showNewFolderModal ? `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onclick="closeNewFolderModal()">
+          <div class="w-full max-w-[360px] rounded-3xl bg-white p-5" onclick="event.stopPropagation()">
+            <h3 class="text-base font-bold mb-1">📁 스마트 폴더 관리</h3>
+            <p class="text-xs text-gray-400 mb-3">폴더를 삭제해도 안에 담긴 원본 단어는 삭제되지 않아요.</p>
+            <div class="flex gap-1.5 mb-3">
+              <input id="new-folder-input" type="text" placeholder="예: 헷갈리는 다의어, 12월 복습" class="flex-1 h-10 rounded-xl bg-gray-100 px-3 text-xs outline-none" />
+              <button onclick="createNewFolder()" class="h-10 px-3.5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold">추가</button>
+            </div>
+            <div class="flex flex-col gap-1.5 max-h-40 overflow-y-auto mb-3">
+              ${state.folders.map(f => `
+                <div class="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2 text-xs">
+                  <span class="font-semibold text-gray-800">📂 ${escapeHtml(f.name)}</span>
+                  <button onclick="deleteFolder('${f.id}')" class="text-red-400 font-bold">폴더 삭제</button>
+                </div>
+              `).join("")}
+            </div>
+            <button onclick="closeNewFolderModal()" class="w-full h-10 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">닫기</button>
+          </div>
+        </div>
+      ` : "";
+
+      // 단어/뜻/예문/예문해석 수정 모달 (카드·목록 공통)
+      const editModal = state.editingWord ? `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onclick="closeEdit()">
+          <div class="w-full max-w-[380px] rounded-3xl bg-white p-5" onclick="event.stopPropagation()">
+            <h3 class="text-lg font-bold mb-3">단어 · 뜻 · 예문 수정</h3>
+            <div class="flex flex-col gap-2.5 text-sm">
+              <label class="text-[11px] font-bold text-gray-500">영단어</label>
+              <input id="edit-word" value="${escapeHtml(state.editingWord.word)}" placeholder="영단어" class="h-10 rounded-xl bg-gray-100 px-3 font-bold outline-none" />
+              <label class="text-[11px] font-bold text-gray-500">한국어 뜻</label>
+              <input id="edit-meaning" value="${escapeHtml(state.editingWord.meaning)}" placeholder="한국어 뜻" class="h-10 rounded-xl bg-gray-100 px-3 outline-none" />
+              <label class="text-[11px] font-bold text-gray-500">순수 영어 예문 (카드 앞면 표시)</label>
+              <textarea id="edit-ex" rows="2" placeholder="순수 영어 예문" class="rounded-xl bg-gray-100 p-3 outline-none">${escapeHtml(splitExample(state.editingWord.example, state.editingWord.exampleMeaning).en)}</textarea>
+              <label class="text-[11px] font-bold text-gray-500">예문 한글 해석 (카드 뒤집을 때만 표시)</label>
+              <textarea id="edit-ex-ko" rows="2" placeholder="예문 한글 해석" class="rounded-xl bg-gray-100 p-3 outline-none">${escapeHtml(splitExample(state.editingWord.example, state.editingWord.exampleMeaning).ko)}</textarea>
+            </div>
+            <div class="mt-4 flex gap-2">
+              <button onclick="deleteWord('${state.editingWord.id}'); closeEdit();" class="h-11 px-4 rounded-xl bg-red-50 text-red-500 font-bold text-sm">삭제</button>
+              <button onclick="saveEdit('${state.editingWord.id}')" class="flex-1 h-11 rounded-xl bg-[#4F46E5] text-white font-bold text-sm">저장하기</button>
+            </div>
+          </div>
+        </div>
+      ` : "";
+
+      // 설정 & 엑셀 내보내기 모달
+      const settingsModal = state.showSettings ? `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onclick="closeSettings()">
+          <div class="w-full max-w-[380px] rounded-3xl bg-white p-5 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <h3 class="text-lg font-bold mb-3">설정 및 데이터 관리</h3>
+
+            <div class="mb-4">
+              <label class="block text-xs font-bold text-gray-500 mb-1.5">🔑 Gemini API Key (내 기기 localStorage에만 저장)</label>
+              <div class="flex gap-1.5">
+                <input id="api-key-input" type="password" value="${escapeHtml(state.settings.geminiApiKey || "")}"
+                  placeholder="API 키 붙여넣기..."
+                  class="flex-1 h-10 rounded-xl bg-gray-100 px-3 text-xs outline-none" />
+                <button onclick="saveApiKey()" class="h-10 px-3.5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold">저장</button>
+              </div>
+            </div>
+
+            <div class="mb-4 rounded-2xl bg-gray-50 p-3.5">
+              <p class="text-xs font-bold text-gray-700 mb-2">📊 엑셀(.xlsx) 파일 내보내기</p>
+              <select onchange="state.exportScope = this.value" class="w-full h-10 rounded-xl bg-white border border-gray-200 px-3 text-xs font-semibold outline-none mb-2">
+                <option value="wrong" ${state.exportScope === "wrong" ? "selected" : ""}>틀린 단어만 내보내기</option>
+                <option value="custom" ${state.exportScope === "custom" ? "selected" : ""}>내가 추가한 단어만 내보내기</option>
+                <option value="bookmark" ${state.exportScope === "bookmark" ? "selected" : ""}>북마크한 단어만 내보내기</option>
+                <option value="studied" ${state.exportScope === "studied" ? "selected" : ""}>내가 공부한 단어만 내보내기</option>
+                <option value="all" ${state.exportScope === "all" ? "selected" : ""}>전체 단어 내보내기</option>
+              </select>
+              <button onclick="exportWordsExcel()" class="w-full h-10 rounded-xl bg-emerald-600 text-white font-bold text-xs">📥 선택한 단어 엑셀(.xlsx) 다운로드</button>
+            </div>
+
+            <p class="text-xs font-bold text-gray-500 mb-2">채팅 내역 붙여넣기 필터</p>
+            <div class="flex flex-col gap-1.5 text-sm mb-4">
+              ${[
+                { id: "all", label: "항상 전체 단어 입력" },
+                { id: "ask", label: "모르는 단어(❌)만 입력할지 매번 묻기" },
+                { id: "unknownOnly", label: "무조건 모르는 단어(❌)만 자동 필터링" }
+              ].map(opt => `
+                <label class="flex items-center gap-2 rounded-xl bg-gray-50 p-2.5">
+                  <input type="radio" name="filterMode" ${state.settings.unknownFilterMode === opt.id ? "checked" : ""}
+                    onchange="setUnknownMode('${opt.id}')" class="accent-[#4F46E5]" />
+                  <span class="text-xs">${opt.label}</span>
+                </label>
+              `).join("")}
+            </div>
+
+            <button onclick="mergeSeedWords()" class="w-full h-10 rounded-xl bg-indigo-50 text-[#4F46E5] font-bold text-xs mb-2">📚 기본 레벨 단어 데이터(600-990) 다시 불러오기</button>
+            <button onclick="resetWrong()" class="w-full h-10 rounded-xl bg-gray-100 text-gray-700 font-semibold text-xs mb-2">오답 기록만 초기화</button>
+            <button onclick="closeSettings()" class="w-full h-11 rounded-xl bg-[#4F46E5] text-white font-bold text-sm">닫기</button>
+          </div>
+        </div>
+      ` : "";
+
+      const toastHtml = state.toastMsg ? `
+        <div class="fixed top-14 left-1/2 -translate-x-1/2 z-50 rounded-full bg-gray-900/90 px-4 py-2 text-xs font-bold text-white shadow-md whitespace-nowrap">
+          ${escapeHtml(state.toastMsg)}
+        </div>
+      ` : "";
+
+      app.innerHTML = mainContent + bottomNav + addModal + folderAssignModal + newFolderModal + editModal + settingsModal + toastHtml;
+    }
+
+    // --- 이벤트 핸들러 ---
+    window.setFilter = f => { state.filter = f; state.cardIndex = 0; state.revealed = false; render(); };
+    window.setFolderFilter = fid => { state.selectedFolder = fid; state.cardIndex = 0; state.revealed = false; render(); };
+    window.setDateFilter = d => { state.selectedDate = d; state.cardIndex = 0; state.revealed = false; render(); };
+    window.setWrongSort = s => { state.wrongSort = s; state.cardIndex = 0; render(); };
+    window.toggleViewMode = () => { state.viewMode = state.viewMode === "card" ? "list" : "card"; render(); };
+    window.updateSearch = q => { state.searchQuery = q; render(); };
+    window.toggleReveal = () => { state.revealed = !state.revealed; render(); };
+    window.prevCard = () => { state.cardIndex--; state.revealed = false; render(); };
+
+    window.nextCard = id => {
+      const w = state.words.find(x => x.id === id);
+      if (w) { w.studiedCount = (w.studiedCount || 0) + 1; save(); }
+      state.cardIndex++;
+      state.revealed = false;
+      render();
+    };
+
+    window.markMiss = id => {
+      const w = state.words.find(x => x.id === id);
+      if (w) {
+        w.wrongCount = (w.wrongCount || 0) + 1;
+        w.studiedCount = (w.studiedCount || 0) + 1;
+        w.lastWrongAt = Date.now();
+        save();
+      }
+      state.cardIndex++;
+      state.revealed = false;
+      showToast("오답에 추가되었어요!");
+    };
+
+    window.graduateWord = id => {
+      const w = state.words.find(x => x.id === id);
+      if (w) { w.wrongCount = 0; save(); }
+      state.revealed = false;
+      showToast("🎓 졸업 완료!");
+    };
+
+    window.toggleBookmark = id => {
+      const w = state.words.find(x => x.id === id);
+      if (w) { w.bookmarked = !w.bookmarked; save(); render(); }
+    };
+
+    window.deleteWord = id => {
+      state.words = state.words.filter(x => x.id !== id);
+      save();
+      render();
+    };
+
+    // 스마트 폴더 핸들러
+    window.openFolderAssign = id => { state.folderAssignWordId = id; render(); };
+    window.closeFolderAssign = () => { state.folderAssignWordId = null; render(); };
+    window.toggleWordFolder = (wordId, folderId) => {
+      const w = state.words.find(x => x.id === wordId);
+      if (!w) return;
+      if (!Array.isArray(w.folders)) w.folders = [];
+      if (w.folders.includes(folderId)) w.folders = w.folders.filter(id => id !== folderId);
+      else w.folders.push(folderId);
+      save();
+      render();
+    };
+    window.createFolderInline = wordId => {
+      const inp = document.getElementById("inline-new-folder");
+      const name = inp ? inp.value.trim() : "";
+      if (!name) return;
+      const newF = { id: "f_" + Date.now(), name };
+      state.folders.push(newF);
+      const w = state.words.find(x => x.id === wordId);
+      if (w) {
+        if (!Array.isArray(w.folders)) w.folders = [];
+        w.folders.push(newF.id);
+      }
+      save();
+      render();
+    };
+    window.openNewFolderModal = () => { state.showNewFolderModal = true; render(); };
+    window.closeNewFolderModal = () => { state.showNewFolderModal = false; render(); };
+    window.createNewFolder = () => {
+      const inp = document.getElementById("new-folder-input");
+      const name = inp ? inp.value.trim() : "";
+      if (!name) return;
+      state.folders.push({ id: "f_" + Date.now(), name });
+      save();
+      render();
+    };
+    window.deleteFolder = fid => {
+      state.folders = state.folders.filter(f => f.id !== fid);
+      state.words.forEach(w => {
+        if (Array.isArray(w.folders)) w.folders = w.folders.filter(id => id !== fid);
+      });
+      if (state.selectedFolder === fid) state.selectedFolder = "all";
+      save();
+      render();
+    };
+
+    window.openEdit = id => { state.editingWord = state.words.find(x => x.id === id) || null; render(); };
+    window.closeEdit = () => { state.editingWord = null; render(); };
+    window.saveEdit = id => {
+      const w = state.words.find(x => x.id === id);
+      if (w) {
+        w.word = document.getElementById("edit-word").value.trim() || w.word;
+        w.meaning = document.getElementById("edit-meaning").value.trim();
+        const { en, ko } = splitExample(document.getElementById("edit-ex").value, document.getElementById("edit-ex-ko").value);
+        w.example = en;
+        w.exampleMeaning = ko;
+        save();
+      }
+      state.editingWord = null;
+      showToast("수정 완료!");
+    };
+
+    window.switchTab = t => {
+      state.tab = t;
+      if (t === "test") startTestLocal();
+      render();
+    };
+    window.changeTestMode = m => { state.testMode = m; startTestLocal(); render(); };
+    window.changeTestScope = s => { state.testScope = s; startTestLocal(); render(); };
+
+    window.selectTestOption = idx => {
+      if (state.testSelected !== null) return;
+      const qItem = state.testQuestions[state.testIndex];
+      const opt = qItem.options[idx];
+      state.testSelected = opt;
+      const w = state.words.find(x => x.id === qItem.wordObj.id);
+      if (w) {
+        w.studiedCount = (w.studiedCount || 0) + 1;
+        if (opt !== qItem.answer) {
+          w.wrongCount = (w.wrongCount || 0) + 1;
+          w.lastWrongAt = Date.now();
+        }
+        save();
+      }
+      if (opt === qItem.answer) state.testScore++;
+      render();
+    };
+
+    window.nextTestQuestion = () => {
+      if (state.testIndex + 1 < state.testQuestions.length) {
+        state.testIndex++;
+        state.testSelected = null;
+        render();
+      } else {
+        startTestLocal();
+        render();
+      }
+    };
+
+    window.openAddModal = () => {
+      state.showAddModal = true;
+      state.addTab = "text";
+      state.addInputText = "";
+      state.manualForm = { word: "", meaning: "", example: "", exampleMeaning: "" };
+      state.uploadedImageBase64 = "";
+      state.parsedPreview = [];
+      state.showUnknownBanner = false;
+      render();
+    };
+    window.closeAddModal = () => { state.showAddModal = false; render(); };
+    window.setAddTab = t => { state.addTab = t; state.parsedPreview = []; state.showUnknownBanner = false; render(); };
+    window.handleAddInput = val => { state.addInputText = val; parseInputTextLocal(val); render(); };
+    window.togglePreviewCheck = idx => { state.parsedPreview[idx].checked = !state.parsedPreview[idx].checked; render(); };
+    window.selectOnlyUnknown = only => {
+      state.parsedPreview.forEach(i => { i.checked = only ? i.isUnknown === true : true; });
+      render();
+    };
+
+    window.confirmManualWord = () => {
+      const wText = state.manualForm.word.trim();
+      const mText = state.manualForm.meaning.trim();
+      if (!wText || !mText) {
+        showToast("영단어와 한국어 뜻을 모두 입력해 주세요!");
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const { en, ko } = splitExample(state.manualForm.example, state.manualForm.exampleMeaning);
+      state.words.unshift({
+        id: "w_" + Date.now(),
+        word: wText,
+        meaning: mText,
+        example: en,
+        exampleMeaning: ko,
+        bookmarked: false,
+        wrongCount: 0,
+        studiedCount: 0,
+        lastWrongAt: 0,
+        addedDate: today,
+        folders: state.selectedFolder !== "all" ? [state.selectedFolder] : [],
+        isCustom: true
+      });
+      save();
+      state.showAddModal = false;
+      state.tab = "card";
+      state.cardIndex = 0;
+      showToast(`"${wText}" 저장 완료!`);
+    };
+
+    window.confirmAddWords = () => {
+      const selected = state.parsedPreview.filter(i => i.checked);
+      if (selected.length === 0) return;
+      const today = new Date().toISOString().slice(0, 10);
+      selected.reverse().forEach((item, idx) => {
+        const { en, ko } = splitExample(item.example, item.exampleMeaning);
+        const linkedFolders = state.selectedFolder !== "all" ? [state.selectedFolder] : [];
+        if (item.folderName) {
+          item.folderName.split(",").map(s => s.trim()).filter(Boolean).forEach(fn => {
+            let fObj = state.folders.find(f => f.name === fn);
+            if (!fObj) {
+              fObj = { id: "f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), name: fn };
+              state.folders.push(fObj);
+            }
+            if (!linkedFolders.includes(fObj.id)) linkedFolders.push(fObj.id);
+          });
+        }
+        state.words.unshift({
+          id: "w_" + Date.now() + "_" + idx,
+          word: item.word,
+          meaning: item.meaning,
+          example: en,
+          exampleMeaning: ko,
+          bookmarked: false,
+          wrongCount: item.isUnknown === true ? 1 : 0,
+          studiedCount: 0,
+          lastWrongAt: item.isUnknown === true ? Date.now() : 0,
+          addedDate: today,
+          folders: linkedFolders,
+          isCustom: true
+        });
+      });
+      save();
+      state.showAddModal = false;
+      state.tab = "card";
+      state.cardIndex = 0;
+      showToast(`${selected.length}개 단어 추가 완료!`);
+    };
+
+    window.openSettings = () => { state.showSettings = true; render(); };
+    window.closeSettings = () => { state.showSettings = false; render(); };
+    window.saveApiKey = () => {
+      state.settings.geminiApiKey = document.getElementById("api-key-input").value.trim();
+      save();
+      showToast("🔑 Gemini API 키가 저장되었어요!");
+    };
+    window.setUnknownMode = m => { state.settings.unknownFilterMode = m; save(); render(); };
+    window.resetWrong = () => {
+      state.words.forEach(w => { w.wrongCount = 0; });
+      save();
+      showToast("오답 기록이 초기화되었어요");
+    };
+    window.mergeSeedWords = () => {
+      INITIAL_FOLDERS.forEach(f => {
+        if (!state.folders.some(sf => sf.id === f.id)) state.folders.push({ ...f });
+      });
+      let added = 0;
+      INITIAL_WORDS.forEach(sw => {
+        if (!state.words.some(w => w.word.toLowerCase() === sw.word.toLowerCase())) {
+          state.words.push({ ...sw, addedDate: TODAY });
+          added++;
+        }
+      });
+      save();
+      showToast(added > 0 ? `📚 기본 레벨 단어 ${added}개가 추가되었어요!` : "이미 모든 기본 단어가 들어 있어요!");
+    };
+
+    render();
+  </script>
+</body>
+</html>
